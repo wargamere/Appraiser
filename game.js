@@ -156,6 +156,7 @@
     { day: 5, cats: ["violin", "musicbox"] },
     { day: 7, cats: ["sabre", "globe"] },
   ];
+  const plural = (label) => (/(ch|sh|x|s)$/.test(label) ? label + "es" : label + "s");
   const availableCats = (day) => ARRIVALS.filter((a) => a.day <= day).flatMap((a) => a.cats);
 
   const GUIDES = {
@@ -295,7 +296,7 @@
       guides: { jewelry: true, silver: true },
       upgrades: {},
       stash: [], customer: null, paper: null, busy: false, evening: false,
-      stats: { bought: 0, sold: 0 }, rep: 0, commissions: [], tut: null,
+      stats: { bought: 0, sold: 0 }, rep: 0, commissions: [], tut: null, hints: 3,
     };
   }
   const has = (u) => !!S.upgrades[u];
@@ -343,7 +344,7 @@
         : `<p><b>Burglary on ${p.stolen.street}.</b> A ${esc(c.label.toLowerCase())} was among the items taken. Police warn dealers to be careful. <span class="muted">(The police hot-sheet would give you the details.)</span></p>`;
     }
     const arrivals = p.newCats.length
-      ? `<p class="news-new">🆕 <b>Word is spreading!</b> Owners of <b>${p.newCats.map((k) => CATS[k].label.toLowerCase() + "s").join("</b> and <b>")}</b> will start visiting your shop.${p.newCats.some((k) => !S.guides[guideFor(k)]) ? " A matching guide at the supplier helps you value them." : ""}</p>`
+      ? `<p class="news-new">🆕 <b>Word is spreading!</b> Owners of <b>${p.newCats.map((k) => plural(CATS[k].label.toLowerCase())).join("</b> and <b>")}</b> will start visiting your shop.${p.newCats.some((k) => !S.guides[guideFor(k)]) ? " A matching guide at the supplier helps you value them." : ""}</p>`
       : "";
     showModal(`<div class="paper"><div class="masthead">The Daily Gavel</div>
       <div class="dateline"><span>Day ${S.day} of ${DAYS}</span><span>${WEATHER[p.weather]}</span><span>Rent tonight ${money(RENT[S.day - 1])}</span></div>
@@ -430,7 +431,7 @@
     return {
       uid: ++uid, kind: "seller", type, T, look: Art.makeLook(type),
       name: `${pick(FIRST)} ${pick(LAST)}`,
-      speech: pick(T.lines).replace("{claim}", claim).replace(/([.!?…]\s+)([a-z])/g, (m, a, b) => a + b.toUpperCase()),
+      speech: (pick(T.lines).replace("{claim}", claim) + " " + pick([`I'm asking ${money(ask)}.`, `I'd like ${money(ask)} for it.`, `${money(ask)} and it's yours.`])).replace(/([.!?…]\s+)([a-z])/g, (m, a, b) => a + b.toUpperCase()),
       patience, maxPatience: patience,
       ask, min: round10(ask * rand(...T.minMul) * tongue), lastOffer: 0,
       item: it, time: maxTime(), used: {},
@@ -444,7 +445,7 @@
     if (r < 0.65 && stashCats.length) want = pick(stashCats);
     else if (r < 0.85) want = pick(availableCats(S.day));
     const speech = want
-      ? pick([`I collect ${CATS[want].label.toLowerCase()}s. Got anything good?`, `Looking for a nice ${CATS[want].label.toLowerCase()}. What do you have?`, `My partner's birthday is coming. Any ${CATS[want].label.toLowerCase()}s?`])
+      ? pick([`I collect ${plural(CATS[want].label.toLowerCase())}. Got anything good?`, `Looking for a nice ${CATS[want].label.toLowerCase()}. What do you have?`, `My partner's birthday is coming. Any ${plural(CATS[want].label.toLowerCase())}?`])
       : pick(["I'm furnishing a new place. Show me your best piece!", "Just browsing… anything special today?"]);
     const patience = 3 + (has("tongue") ? 1 : 0);
     return {
@@ -475,47 +476,33 @@
   const isHot = (it) => { const st = S.paper && S.paper.stolen; return has("hotsheet") && st && it.found.engr && it.engraving === st.engraving && it.catKey === st.catKey; };
   const weightRange = (m) => `${fmtWeight(m.g * 0.97)} – ${fmtWeight(m.g * 1.03)}`;
 
+  const gradeWord = (c) => grade(c).split(" ")[0];
+  const METAL_WORD = { gold: "solid gold", silver: "sterling silver", steel: "carbon steel" };
+
+  // Findings: short one-line facts, like a checklist. Flaws you can use in the haggle get a "Point out" button.
   function itemNotes(it, { forSale = false } = {}) {
     const out = [];
-    const wear = it.scratches.length;
     const f = it.found;
-    if (!forSale) out.push({ cls: "", html: `<b>First look:</b> ${wear > 8 ? "Heavily worn." : wear > 3 ? "Some visible wear." : "Looks clean."}` });
-    if (f.loupe) {
-      out.push({ cls: "", html: hasMark(it) ? `<b>Mark reads:</b><br><span class="mark">${esc(it.mark)}</span>` : `<b>Loupe:</b> no maker's mark anywhere on it.` });
-      if (has("loupe10") && it.fake) out.push({ cls: "bad", html: "The 10× loupe shows uneven engraving. This mark looks <b>forged</b>." });
-      else if (has("loupe10") && it.makerIndex <= 1) out.push({ cls: "good", html: "The engraving is crisp and consistent." });
-    }
-    if (f.engr) {
-      out.push({ cls: "", html: `<b>Engraved:</b> <i>“${esc(it.engraving)}”</i>` });
-      if (isHot(it)) out.push({ cls: "bad", html: "🚨 <b>Matches the police hot-sheet!</b> This item is stolen." });
-    }
-    if (f.weight) out.push({ cls: "", html: `<b>Weight:</b> ${fmtWeight(it.weight)}` });
-    if (f.uv) {
-      out.push({ cls: "", html: `<b>Condition:</b> ${grade(it.cond)}` });
-      if (it.seen.patch) out.push({ cls: "bad", html: "🔦 Patches glow under UV, so it's been <b>restored</b>. Collectors pay less." });
-      else if (f.uvClear) out.push({ cls: "good", html: "🔦 No repairs glow anywhere under UV." });
-    }
-    if (f.acid) {
-      const kind = it.cat.metalKind;
-      const ok = { gold: "Solid gold. It passes the acid test.", silver: "Solid sterling silver. It passes.", steel: "Period carbon steel. It passes." }[kind];
-      const lowOk = { gold: "Base alloy, as expected for this piece.", silver: "Silver plate over copper, as expected.", steel: "Modern stamped steel, as expected." }[kind];
-      out.push(it.fake ? { cls: "bad", html: "🧪 <b>Plated base metal!</b> The acid eats straight through. This is a <b>fake</b>." } : { cls: "good", html: `🧪 ${it.makerIndex <= 1 ? ok : lowOk}` });
-    }
-    if (f.dating) {
-      out.push(it.repro
-        ? { cls: "bad", html: `⏳ Materials date to the <b>${it.trueEra.name}</b>, not the ${it.claimedEra.name}. It's a <b>reproduction</b>.` }
-        : { cls: "good", html: `⏳ Materials date to the ${it.trueEra.name}, as claimed.` });
-    }
-    if (f.xstruct) out.push(it.fake ? { cls: "bad", html: "🦴 <b>Modern staples inside!</b> This is a <b>fake</b>." } : { cls: "good", html: "🦴 Old wooden pegs and joints inside, consistent with the period." });
-    if (f.treasure) out.push({ cls: "good", html: `✨ <b>Hidden inside:</b> ${esc(it.treasure.name)} (worth about ${money(it.treasure.value)})!` });
-    else if (f.xclear) out.push({ cls: "", html: "🦴 Nothing hidden inside." });
-    if (f.catalog && hasGuide(it.catKey)) {
-      const ref = it.cat.makers[it.makerIndex];
-      if (it.knowsMaker || f.loupe) out.push({ cls: "", html: `<b>Catalog: ${esc(ref.name)}</b><br>Genuine mark: <span class="mark">${esc(ref.mark)}</span><br>Weight ${weightRange(ref)} · <b>${money(ref.base * it.claimedEra.mult * 0.48)} – ${money(ref.base * it.claimedEra.mult)}</b> <small>(${it.claimedEra.name})</small>` });
-    }
-    if (forSale && out.length === 0) out.push({ cls: "", html: "You never inspected this one closely." });
+    const c = S.customer;
+    const live = !forSale && c && c.kind === "seller" && c.item === it && !S.busy;
+    const arg = (id) => (live && !c.used[id] ? id : null);
+    if (live && c.hintText) out.push({ cls: "hint", html: `💡 ${esc(c.hintText)}` });
+    if (live) out.push({ cls: "claim", html: `🗣 They say: <b>${it.knowsMaker ? esc(it.maker.name) + " · " : ""}${it.claimedEra.name}</b>` });
+    if (f.loupe) out.push(hasMark(it) ? { cls: "", html: `🔎 Mark: <span class="mark">${esc(it.mark)}</span>` } : { cls: "", html: "🔎 No maker's mark" });
+    if (has("loupe10") && f.loupe && it.fake) out.push({ cls: "bad", html: "🔎 10× loupe: the mark looks forged" });
+    if (f.engr) out.push({ cls: isHot(it) ? "bad" : "", html: `✒️ Engraved: <i>“${esc(it.engraving)}”</i>${isHot(it) ? " · 🚨 <b>matches the stolen list!</b>" : ""}` });
+    if (f.weight) out.push({ cls: "", html: `⚖️ Weight: <b>${fmtWeight(it.weight)}</b>` });
+    if (f.cond || f.uv) out.push({ cls: it.cond < 0.62 ? "warn" : "", html: `🩹 Condition: <b>${gradeWord(it.cond)}</b>`, arg: it.cond < 0.62 ? arg("worn") : null });
+    if (f.uv) out.push(it.seen.patch ? { cls: "bad", html: "🔦 UV: a repair glows. It's <b>restored</b>", arg: arg("restored") } : f.uvClear ? { cls: "good", html: "🔦 UV: no repairs" } : { cls: "", html: "🔦 UV: keep sweeping…" });
+    if (f.acid) out.push(it.fake ? { cls: "bad", html: "🧪 Acid: plated metal. <b>Fake!</b>", arg: arg("proof") } : { cls: "good", html: `🧪 Acid: ${it.makerIndex <= 1 ? METAL_WORD[it.cat.metalKind] : "as expected"} ✓` });
+    if (f.dating) out.push(it.repro ? { cls: "bad", html: `⏳ Age: really the <b>${it.trueEra.name}</b>. Reproduction`, arg: arg("repro") } : { cls: "good", html: `⏳ Age: ${it.trueEra.name} ✓` });
+    if (f.xstruct) out.push(it.fake ? { cls: "bad", html: "🦴 X-ray: modern staples. <b>Fake!</b>", arg: arg("proof") } : { cls: "good", html: "🦴 X-ray: period construction ✓" });
+    if (f.treasure) out.push({ cls: "good", html: `✨ Hidden inside: ${esc(it.treasure.name)} (~${money(it.treasure.value)})` });
+    else if (f.xclear) out.push({ cls: "", html: "🦴 X-ray: nothing hidden" });
     const m = market(it.catKey);
-    if (m !== 1) out.push({ cls: m > 1 ? "good" : "bad", html: `📰 ${esc(it.cat.label)}s are ${m > 1 ? "hot" : "cold"} today (×${m.toFixed(2)}).` });
+    if (m !== 1) out.push({ cls: m > 1 ? "good" : "bad", html: `📰 ${esc(plural(it.cat.label))} are ${m > 1 ? "hot" : "cold"} today ×${m.toFixed(2)}` });
+    if (!out.some((n) => !["claim", "hint", "good", "bad"].includes(n.cls) || n.html.startsWith("🔎") || n.html.startsWith("⚖️")) && !forSale && !Object.keys(f).length) out.push({ cls: "empty", html: "Inspect the item with your tools…" });
+    if (forSale && !Object.keys(f).filter((k) => k !== "catalog").length) out.push({ cls: "empty", html: "You never inspected this one closely." });
     return out;
   }
 
@@ -643,7 +630,7 @@
   function argumentsFor(c) {
     const it = c.item, f = it.found, out = [];
     if (it.seen.patch) out.push({ id: "restored", label: "🛠 It's been restored", f: 0.78 });
-    if (f.uv && it.cond < 0.62) out.push({ id: "worn", label: `🩹 Only in ${grade(it.cond).split(" ")[0].toLowerCase()} condition`, f: 0.87 });
+    if ((f.cond || f.uv) && it.cond < 0.62) out.push({ id: "worn", label: `🩹 Only in ${gradeWord(it.cond).toLowerCase()} condition`, f: 0.87 });
     if (f.dating && it.repro) out.push({ id: "repro", label: `⏳ It's a ${it.trueEra.name} reproduction`, f: 0.55 });
     if ((f.acid || f.xstruct) && it.fake) out.push({ id: "proof", label: "🧪 Lab proof: it's a fake", fake: true, proof: true });
     else if ((f.loupe || f.weight) && (it.makerIndex <= 1 || it.knowsMaker)) out.push({ id: "accuse", label: "❌ I think it's a fake", fake: true });
@@ -653,8 +640,8 @@
     const c = S.customer;
     const el = $("argue");
     if (!c || c.kind !== "seller" || S.busy) { el.innerHTML = ""; return; }
-    const args = argumentsFor(c);
-    el.innerHTML = args.length ? `<small>Point out…</small>${args.map((a) => `<button class="small arg${a.fake ? " risky" : ""}" data-arg="${a.id}">${a.label}</button>`).join("")}` : "";
+    const acc = argumentsFor(c).find((a) => a.id === "accuse");
+    el.innerHTML = acc ? `<button class="accuse" data-arg="accuse" title="Right: price drops to scrap. Wrong: the seller is insulted.">❌ Call it a fake</button>` : "";
     el.querySelectorAll("[data-arg]").forEach((b) => (b.onclick = () => argue(b.dataset.arg)));
   }
   function argue(id) {
@@ -726,7 +713,7 @@
     { target: "#itemBox", text: "Move the lens slowly over the item until you find the tiny maker's mark.", done: () => sellerItem() && sellerItem().found.loupe },
     { target: '[data-tool="catalog"]', text: "Now open the catalog and compare the mark letter by letter. Forgers slip on single letters.", done: () => sellerItem() && sellerItem().found.catalog && $("modal").classList.contains("hidden") },
     { target: "#scale", text: "Drag the item onto the scale (or click the scale). Genuine pieces weigh what the catalog says.", done: () => sellerItem() && sellerItem().found.weight },
-    { target: "#bOffer", text: "Mark and weight match: it looks genuine! Offer less than the asking price, but not so little that they walk out.", done: () => S.cust >= 1 },
+    { target: "#offer", text: "Mark and weight match: it looks genuine! Slide your price, then press Offer. Go lower than asking, but not so low they walk out.", done: () => S.cust >= 1 },
     { target: "#letters", text: "Collectors send commission letters. Find what they want, deliver it in the evening, and earn cash and reputation. Good luck!", next: true },
   ];
   let tutTimer = null;
@@ -788,9 +775,7 @@
     if (!c || S.busy) return { ok: false, why: t.desc };
     if (id === "catalog") {
       const it = benchItem();
-      if (!it) return { ok: false, why: t.desc };
-      if (!hasGuide(it.catKey)) return { ok: false, why: `Needs the ${GUIDES[guideFor(it.catKey)].name} guide` };
-      return { ok: true, why: t.desc };
+      return { ok: true, why: it && !hasGuide(it.catKey) ? "No guide for this one" : t.desc };
     }
     if (c.kind !== "seller") return { ok: false, why: t.desc };
     const it = c.item;
@@ -919,6 +904,7 @@
       dwell("engr", Math.abs(lx2) < 14 && Math.abs(ly2) < 7, () => { it.found.engr = true; discovered(it, "There's an engraving!", ex, ey); });
     }
     const n = cover(it, "lGrid", P.x, P.y);
+    if (!it.found.cond && n >= 10) { it.found.cond = true; renderNotes(itemNotes(it)); renderArgue(); }
     if (!hasMark(it) && !it.found.loupe && n >= 16) { it.found.loupe = true; discovered(it, "No maker's mark anywhere on it."); }
   }
 
@@ -1079,26 +1065,74 @@
     ui.weighing = false;
   }
 
-  // ----- catalog book -----
-  function openCatalog() {
+  // ----- catalog book: tabs for every category, price table by condition -----
+  const GRADE_BANDS = [["Mint", 0.9, 1], ["Excellent", 0.78, 0.9], ["Good", 0.62, 0.78], ["Fair", 0.45, 0.62], ["Poor", 0.2, 0.45]];
+  const FAKE_TIPS = [
+    ["🔎 Read the mark", "Sweep the loupe over the item. Forged marks differ by one letter: <i>l</i> for <i>I</i>, <i>0</i> for <i>O</i>, swapped or doubled letters, a missing accent, “AND” for “&amp;”."],
+    ["⚖️ Weigh it", "Genuine pieces weigh within ±3% of the catalog. Fakes are usually 12–28% too light or too heavy."],
+    ["🩹 Check the condition", "Sweep the loupe over most of the item to judge its condition, then read the price off the table for that condition."],
+    ["🔦 UV lamp", "Repairs glow green under UV. Restored pieces are worth about half, so point it out to the seller."],
+    ["🧪 Acid & 🦴 X-ray", "Plated metal fizzes red, and fakes have modern staples inside. Either one is proof, so call it a fake with confidence."],
+    ["⏳ Dating kit", "Reproductions look right but are younger than the seller claims. Older pieces are worth much more."],
+    ["🗣 Read the seller", "Fast talkers carry the most fakes. Attic clearers often don't know what they have, and nervous sellers sometimes bring stolen goods."],
+  ];
+  function openCatalog(tab) {
     const it = benchItem();
-    if (!it) return;
-    const g = guideFor(it.catKey);
-    if (!S.guides[g]) { toast(`You need the “${GUIDES[g].name}” guide from the supplier.`); return; }
-    if (S.customer.kind === "seller") it.found.catalog = true;
-    const era = it.claimedEra;
-    const tiers = ["Prestige", "Fine", "Common", "Plain"];
-    const entries = it.cat.makers.map((m, i) => `<div class="cat-entry">
-      <div class="cat-tier">${tiers[i]}</div><div class="cat-name">${esc(m.name)}</div>
-      <span class="mark">${esc(m.mark)}</span>
-      <div class="meta">⚖️ ${weightRange(m)}<br>💰 ${money(m.base * era.mult * 0.48)} – ${money(m.base * era.mult)} <small>(${era.name}, poor → mint)</small></div></div>`).join("");
+    const cats = availableCats(S.day);
+    tab = tab || (it && cats.includes(it.catKey) ? it.catKey : cats[0]);
+    const sellerDesk = it && S.customer && S.customer.kind === "seller" && S.customer.item === it;
+    if (sellerDesk && tab === it.catKey && hasGuide(tab)) it.found.catalog = true;
+    const tabs = cats.map((k) => `<button class="ctab${k === tab ? " active" : ""}${hasGuide(k) ? "" : " locked"}${it && it.catKey === k ? " desk" : ""}" data-ctab="${k}">${CATS[k].icon} ${esc(plural(CATS[k].label))}</button>`).join("")
+      + `<button class="ctab tips${tab === "tips" ? " active" : ""}" data-ctab="tips">🔍 Spotting fakes</button>`;
+    let body;
+    if (tab === "tips") {
+      body = `<div class="tips-list">${FAKE_TIPS.map(([h, t]) => `<div class="tip"><b>${h}</b><p>${t}</p></div>`).join("")}</div>`;
+    } else if (!hasGuide(tab)) {
+      const g = GUIDES[guideFor(tab)];
+      body = `<div class="cat-locked">🔒 You don't own the <b>${esc(g.name)}</b> guide yet.<br>The supplier sells it in the evening for <b>${money(g.cost)}</b>.</div>`;
+    } else {
+      const cat = CATS[tab];
+      const onDesk = it && it.catKey === tab && (it.knowsMaker || it.found.loupe) ? it.makerIndex : -1;
+      const era = it && it.catKey === tab ? it.claimedEra : ERAS[3];
+      body = cat.makers.map((m, i) => `<div class="cat-entry${i === onDesk ? " claimed" : ""}">
+        <div class="cat-top"><span class="cat-icon">${cat.icon}</span><div>
+          <div class="cat-name">${esc(m.name)}${i === onDesk ? ' <span class="desk-badge">ON YOUR DESK</span>' : ""}</div>
+          <div class="meta">Mark: <span class="mark">${esc(m.mark)}</span></div>
+          <div class="meta">Weight: <b>${fmtWeight(m.g)}</b> (±3%)${cat.metal && i <= 1 ? ` · ${METAL_WORD[cat.metalKind]}` : ""}</div>
+        </div></div>
+        <table class="ptable">${GRADE_BANDS.map(([g, lo, hi]) => `<tr${it && it.catKey === tab && (it.found.cond || it.found.uv) && gradeWord(it.cond) === g && i === onDesk ? ' class="here"' : ""}><td>${g}</td><td>${money(round10(m.base * era.mult * condF(lo)))} – ${money(round10(m.base * era.mult * condF(hi)))}</td></tr>`).join("")}</table>
+      </div>`).join("") + `<p class="era-note">Prices for pieces from the <b>${era.name}</b>. Age matters: 1880s ×1.6 · 1910s ×1.35 · 1930s ×1.15 · 1950s ×1 · 1970s ×0.8.</p>`;
+    }
+    const scroll = $("modal").classList.contains("hidden") ? 0 : $("modalCard").scrollTop;
     $("modalCard").classList.add("book");
-    showModal(`<div class="cat-head"><h2>📖 ${esc(GUIDES[g].name)}</h2><span class="muted">${it.cat.icon} ${esc(it.cat.label)}s</span></div>
-      <p class="muted">Compare marks letter by letter. Genuine pieces weigh within the listed range.</p>
-      <div class="cat-grid">${entries}</div>
-      <div class="btnrow"><button class="primary" id="mCat">Close the catalog</button></div>`);
-    $("mCat").onclick = () => { hideModal(); renderNotes(S.customer && S.customer.kind === "seller" ? itemNotes(it) : notesForSale(it)); renderTools(); };
+    showModal(`<div class="cat-head"><h2>📖 Collector's Catalog</h2><button class="primary small" id="mCat">Close</button></div>
+      <div class="ctabs">${tabs}</div><div class="cat-body">${body}</div>`);
+    $("modalCard").scrollTop = scroll;
+    $("modalCard").querySelectorAll("[data-ctab]").forEach((b) => (b.onclick = () => openCatalog(b.dataset.ctab)));
+    $("mCat").onclick = () => { hideModal(); render(); };
   }
+
+  // ----- hints: a few nudges a day -----
+  function hint() {
+    const c = S.customer;
+    if (!c || c.kind !== "seller" || S.busy) return;
+    if (S.hints <= 0) { toast("No hints left today."); return; }
+    const it = c.item, f = it.found;
+    let h;
+    if (!f.loupe) h = "Pick up the loupe and look for the maker's mark. It's tiny!";
+    else if (!f.catalog && hasGuide(it.catKey)) h = "Open the catalog and compare the mark letter by letter.";
+    else if (!f.weight) h = "Put it on the scale and compare the weight with the catalog.";
+    else if (it.fake) h = hasMark(it) ? "Something doesn't add up. Compare the mark and the weight with the catalog again, carefully." : "Something doesn't add up. Check the weight again.";
+    else if (isHotCandidate(it) && !it.found.engr) h = "That engraving… check today's police report in the paper.";
+    else if (it.repro && !f.dating) h = S.tools.dating ? "Are they sure about the age? Try the dating kit." : "Hmm, the age might not be what they claim.";
+    else if (it.restored && !f.uv) h = S.tools.uv ? "Check it under the UV lamp for repairs." : "It might have been repaired. A UV lamp would tell.";
+    else { const v = trueValue(it); h = `Looks genuine. A fair value is around ${money(round10(v * 0.85))}–${money(round10(v * 1.15))}.`; }
+    S.hints--;
+    c.hintText = h;
+    sfx.tool();
+    render();
+  }
+  const isHotCandidate = (it) => it.stolen && it.engraving && !it.found.engr;
 
   // ================= scene rendering =================
   let lastPersonKey = "", lastBenchKey = "";
@@ -1162,6 +1196,7 @@
     $("day").textContent = `${S.day}/${DAYS}`;
     $("cust").textContent = `${Math.min(S.cust + 1, perDay())}/${perDay()}`;
     $("cash").textContent = money(S.cash);
+    $("wallet").textContent = money(S.cash);
     $("rent").textContent = money(RENT[S.day - 1]);
     renderRank();
   }
@@ -1200,14 +1235,26 @@
   }
 
   function renderNotes(list) {
-    $("notes").innerHTML = list.map((n) => `<li class="${n.cls}">${n.html}</li>`).join("");
+    $("notes").innerHTML = list.map((n) => `<li class="${n.cls}"><span>${n.html}</span>${n.arg ? `<button class="pointout" data-arg="${n.arg}" title="Use this to push the price down">Point out</button>` : ""}</li>`).join("");
+    $("notes").querySelectorAll("[data-arg]").forEach((b) => (b.onclick = () => argue(b.dataset.arg)));
   }
   const notesForSale = (it) => [{ cls: "", html: `You paid <b>${money(it.paid)}</b> for this.` }, ...itemNotes(it, { forSale: true })];
 
-  function setQuick(defs) {
-    $("quick").innerHTML = defs.map(([label, val]) => `<button class="small" data-v="${val}">${label}</button>`).join("");
-    $("quick").querySelectorAll("button").forEach((b) => (b.onclick = () => { $("offer").value = b.dataset.v; }));
+  // ----- price slider -----
+  const stepFor = (v) => (v < 200 ? 5 : v < 1000 ? 10 : v < 5000 ? 25 : 50);
+  function setSlider(max, value) {
+    const s = $("offer"), st = stepFor(max);
+    s.step = st; s.min = st; s.max = Math.max(st, Math.ceil(max / st) * st);
+    s.value = Math.max(0, Math.min(Number(s.max), Math.round(value / st) * st));
+    syncOfferLabel();
   }
+  function syncOfferLabel() {
+    const c = S.customer, s = $("offer"), v = Number(s.value);
+    $("bOffer").textContent = c && c.kind === "buyer" ? `Ask ${money(v)}` : `Offer ${money(v)}`;
+    s.style.setProperty("--fill", `${(v / Number(s.max || 1)) * 100}%`);
+    if (c) c.offerV = v;
+  }
+  function nudge(d) { const s = $("offer"); s.value = Number(s.value) + d * Number(s.step); syncOfferLabel(); }
 
   function setAsk(text) {
     const el = $("ask");
@@ -1234,31 +1281,27 @@
         const notes = itemNotes(it);
         if (S.stash.length >= stashCap()) notes.unshift({ cls: "bad", html: `📦 <b>Your stash is full</b> (${stashCap()} items). Sell to a buyer, auction tonight, or buy a display cabinet.` });
         renderNotes(notes);
-        $("offerLabel").textContent = "Your offer";
-        $("bOffer").textContent = "Make offer";
-        $("bAccept").textContent = "Pay asking";
-        $("bPass").textContent = "No thanks";
-        setQuick([["40%", round10(c.ask * 0.4)], ["60%", round10(c.ask * 0.6)], ["80%", round10(c.ask * 0.8)]]);
+        $("bAccept").textContent = `Pay ${money(c.ask)}`;
+        $("bPass").textContent = "Decline";
+        setSlider(c.ask, c.offerV != null ? Math.min(c.offerV, c.ask) : c.ask * 0.6);
       } else {
         $("sellerType").textContent = c.want ? `Buyer · wants a ${CATS[c.want].label.toLowerCase()}` : "Buyer · anything nice";
         $("askLabel").textContent = "Their offer";
         const it = S.stash.find((i) => i.id === c.selected);
-        $("offerLabel").textContent = "Your price";
-        $("bOffer").textContent = "Name my price";
-        $("bAccept").textContent = "Take their offer";
-        $("bPass").textContent = "Not today";
+        $("bPass").textContent = "Decline";
         renderBench(it);
         if (it) {
           const q = buyerQuote(c, it);
           setAsk(q.max ? money(q.offer) : "—");
           $("itemTitle").textContent = `${it.cat.icon} ${it.cat.label} · ${it.claimedEra.name}`;
           renderNotes(notesForSale(it));
-          setQuick(q.max ? [["+20%", round10(q.offer * 1.2)], ["+40%", round10(q.offer * 1.4)], ["+70%", round10(q.offer * 1.7)]] : []);
+          $("bAccept").textContent = q.max ? `Accept ${money(q.offer)}` : "Accept";
+          if (q.max) setSlider(round10(q.offer * 2.4), c.offerV != null ? c.offerV : q.offer * 1.3);
         } else {
           setAsk("—");
           $("itemTitle").textContent = "A buyer is waiting";
-          renderNotes([{ cls: "", html: "Buyers pay based on an item's <b>real</b> value and today's market. Some will spot a fake." }]);
-          setQuick([]);
+          renderNotes([{ cls: "empty", html: "Pick something from your stash shelf to show them. Buyers pay for the <b>real</b> value, and some spot fakes." }]);
+          $("bAccept").textContent = "Accept";
         }
       }
     }
@@ -1282,13 +1325,15 @@
     $("bOffer").disabled = off || noItem;
     $("bAccept").disabled = off || noItem;
     $("bPass").disabled = off;
-    $("offer").disabled = off;
-    $("quick").querySelectorAll("button").forEach((b) => (b.disabled = off));
+    $("offer").disabled = off || noItem;
+    $("sMinus").disabled = $("sPlus").disabled = off || noItem;
+    $("hintBtn").disabled = off || !c || c.kind !== "seller" || S.hints <= 0;
+    $("hintBtn").textContent = `💡 Hint · ${S.hints} left`;
   }
 
   function say(text, shake) {
     const b = $("speech");
-    b.textContent = text;
+    b.innerHTML = esc(text).replace(/\$[\d,]+/g, (m) => `<b class="price">${m}</b>`);
     b.classList.remove("pop", "shake", "hide"); void b.offsetWidth;
     b.classList.add(shake ? "shake" : "pop");
     const p = $("person");
@@ -1330,7 +1375,7 @@
     S.customer = !firstEver && S.stash.length && chance(0.38) ? makeBuyer() : makeSeller();
     const c = S.customer;
     lastBenchKey = "";
-    $("offer").value = c.kind === "seller" ? round10(c.ask * 0.6) : "";
+    c.offerV = null;
     setClock();
     render();
     personEnter();
@@ -1406,7 +1451,7 @@
     if (c.want && it.catKey !== c.want) { say(`That's not a ${CATS[c.want].label.toLowerCase()}…`, true); return; }
     c.selected = id;
     const q = buyerQuote(c, it);
-    $("offer").value = q.max ? round10(q.offer * 1.3) : "";
+    c.offerV = null;
     render();
     if (!q.max) {
       if (!c.caught) { c.caught = true; c.patience -= 2; addRep(-1, "Tried to sell a fake"); }
@@ -1565,7 +1610,7 @@
     } else if (tab === "guides") {
       body = Object.entries(GUIDES).map(([id, g]) => {
         const soon = g.cats.filter((k) => !availableCats(S.day + 1).includes(k));
-        return row(`📚 ${g.name}`, `The catalog covers ${g.cats.map((k) => CATS[k].icon + " " + CATS[k].label.toLowerCase() + "s").join(" and ")}: genuine marks, weights and prices.${soon.length ? " <i>Not seen in town yet.</i>" : ""}`, g.cost, S.guides[id], `guide:${id}`);
+        return row(`📚 ${g.name}`, `The catalog covers ${g.cats.map((k) => CATS[k].icon + " " + plural(CATS[k].label.toLowerCase())).join(" and ")}: genuine marks, weights and prices.${soon.length ? " <i>Not seen in town yet.</i>" : ""}`, g.cost, S.guides[id], `guide:${id}`);
       }).join("");
     } else {
       body = UPGRADES.map((u) => row(u.name, u.desc, u.cost, has(u.id), `up:${u.id}`, u.needs && !has(u.needs) ? "Locked" : "")).join("");
@@ -1598,6 +1643,7 @@
     S.paper = makePaper();
     const cm = refreshCommissions();
     S.paper.letters = cm;
+    S.hints = 3;
     saveGame();
     renderLetters();
     $("backdrop").innerHTML = Art.drawBackdrop("xMaxYMax");
@@ -1692,6 +1738,10 @@
   }
   $("bOffer").onclick = primary;
   $("offer").addEventListener("keydown", (e) => { if (e.key === "Enter") primary(); });
+  $("offer").addEventListener("input", syncOfferLabel);
+  $("sMinus").onclick = () => nudge(-1);
+  $("sPlus").onclick = () => nudge(1);
+  $("hintBtn").onclick = hint;
   $("bAccept").onclick = () => {
     const c = S.customer;
     if (!c || S.busy) return;
