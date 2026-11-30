@@ -14,6 +14,7 @@
   <header class="topbar">
     <div class="brand"><span class="brand-mark">◈</span><span class="brand-name">Appraiser's Desk</span></div>
     <div class="stats">
+      <span class="plaque rank" id="rankPlaque" title="Shop reputation"><small id="rankName">Junk Peddler</small><b id="rankStars">☆☆☆☆</b><i class="rankbar"><i id="rankFill"></i></i></span>
       <span class="plaque"><small>Day</small><b id="day">1/10</b></span>
       <span class="plaque"><small id="clockLabel">9:00</small><b id="cust">1/6</b></span>
       <span class="plaque cash" id="cashPlaque"><small>Cash</small><b id="cash">$0</b></span>
@@ -66,12 +67,14 @@
           <div class="money-input"><span>$</span><input id="offer" type="number" min="0" step="10" inputmode="numeric"></div>
           <div class="quick" id="quick"></div>
         </div>
+        <div class="argue" id="argue"></div>
         <div class="actions">
           <button class="primary" id="bOffer">Make offer</button>
           <button id="bAccept">Pay asking price</button>
           <button class="ghost" id="bPass">No thanks</button>
         </div>
       </div>
+      <div class="panel letters" id="letters"></div>
       <div class="panel notebook">
         <h3 class="hand">Notebook</h3>
         <ul class="notes" id="notes"></ul>
@@ -87,6 +90,7 @@
 
 <div class="modal hidden" id="modal"><div class="modal-card" id="modalCard"></div></div>
 <div class="toast hidden" id="toast"></div>
+<div class="coach hidden" id="coach" role="dialog" aria-live="polite"><div class="coach-text" id="coachText"></div><div class="coach-btns"><button class="small" id="coachSkip">Skip tutorial</button><button class="small primary" id="coachNext">Next</button></div></div>
 <div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
 
 <script src="art.js"></script>

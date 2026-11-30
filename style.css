@@ -425,3 +425,48 @@ small { color: var(--muted); }
 .lampglow { animation: glow 5s ease-in-out infinite; }
 @keyframes glow { 50% { opacity: .85; } }
 .bench.tool-loupe .bench-main, .bench.tool-uv .bench-main, .bench.tool-xray .bench-main, .bench.tool-acid .bench-main, .bench.tool-dating .bench-main { touch-action: none; }
+
+/* ---------- reputation ---------- */
+.plaque.rank { min-width: 150px; }
+.plaque.rank b { color: var(--gold-hi); letter-spacing: 2px; font-size: 17px; }
+.rankbar { display: block; height: 4px; border-radius: 2px; background: #3a2a1e; margin-top: 3px; overflow: hidden; }
+.rankbar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #e3b45a, #fff1c4); transition: width .8s; }
+.plaque.drop b { display: inline-block; animation: dropshake .5s; color: #ec7a63; }
+@keyframes dropshake { 30% { transform: translateX(-4px); } 60% { transform: translateX(4px); } }
+.rep-pop { position: fixed; transform: translateX(-50%); z-index: 45; font-weight: 800; font-size: 14px; padding: 4px 10px; border-radius: 12px; animation: repup 2.2s forwards; white-space: nowrap; box-shadow: 0 4px 12px #000a; }
+.rep-pop.good { background: #2d6a2a; color: #e8ffe0; }
+.rep-pop.bad { background: #8a2a1e; color: #ffe8e0; }
+@keyframes repup { 0% { opacity: 0; transform: translate(-50%, 6px); } 15% { opacity: 1; transform: translate(-50%, 0); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -8px); } }
+
+/* ---------- haggling with evidence ---------- */
+.argue { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.argue:empty { display: none; }
+.argue > small { width: 100%; font-size: 11px; text-transform: uppercase; letter-spacing: .1em; font-weight: 700; }
+.arg { background: linear-gradient(180deg, #2f4a2c, #1f331d); border-color: #5f8a4a; font-size: 12.5px; text-align: left; }
+.arg.risky { background: linear-gradient(180deg, #5a2420, #3a1612); border-color: #a84a3a; }
+
+/* ---------- commission letters ---------- */
+.letters { padding: 12px; }
+.letters h3 { margin-bottom: 8px; }
+.letters-empty { margin: 0; font-size: 13px; }
+.letter { display: grid; grid-template-columns: 34px 1fr; gap: 8px; align-items: center; padding: 8px 10px; margin-top: 6px; border-radius: 6px; background: linear-gradient(180deg, #f6ecd5, #e9dab6); color: var(--paper-ink); box-shadow: 0 3px 8px #0007; transform: rotate(-.4deg); }
+.letter:nth-child(odd) { transform: rotate(.5deg); }
+.letter b { font-size: 13px; display: block; line-height: 1.25; }
+.letter small { color: #6a5038; font-size: 11.5px; }
+.letter small b { display: inline; font-size: 11.5px; }
+.letter .seal { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 16px; background: radial-gradient(circle at 35% 30%, #d0505a, #8a1a24 70%); box-shadow: 0 2px 4px #0008, inset 0 -2px 3px #0006; }
+.letter.have { box-shadow: 0 0 0 2px #5f8a4a, 0 3px 8px #0007; }
+.row.deliver { gap: 12px; }
+.row.deliver select { font: inherit; font-size: 13px; padding: 6px; border-radius: 6px; border: 1px solid #b59f86; background: #fffaf0; max-width: 55%; }
+
+/* ---------- tutorial coach ---------- */
+.coach { position: fixed; z-index: 35; width: min(320px, calc(100vw - 16px)); background: #fffaf0; color: var(--paper-ink); border-radius: 12px; padding: 12px 14px; box-shadow: 0 0 0 2px #e3b45a, 0 12px 30px #000c; font-size: 14px; animation: cardIn .3s; }
+.coach::before { content: ""; position: absolute; left: var(--ax, 50%); margin-left: -9px; border: 9px solid transparent; }
+.coach[data-arrow="up"]::before { top: -18px; border-bottom-color: #fffaf0; }
+.coach[data-arrow="down"]::before { bottom: -18px; border-top-color: #fffaf0; }
+.coach[data-arrow="none"]::before { display: none; }
+.coach-btns { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; }
+.coach-btns button:not(.primary) { background: #e2d2ae; color: var(--paper-ink); border-color: #b59f86; }
+.coach-target { animation: coachglow 1.4s ease-in-out infinite; border-radius: 12px; }
+@keyframes coachglow { 50% { box-shadow: 0 0 0 4px #ffe28a, 0 0 26px 6px #ffd36a99; } }
+.plaque.rank b .off { color: #5a4630; }
