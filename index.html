@@ -16,57 +16,72 @@
     <div class="stats">
       <span class="plaque"><small>Day</small><b id="day">1/10</b></span>
       <span class="plaque"><small id="clockLabel">9:00</small><b id="cust">1/6</b></span>
-      <span class="plaque cash"><small>Cash</small><b id="cash">$0</b></span>
+      <span class="plaque cash" id="cashPlaque"><small>Cash</small><b id="cash">$0</b></span>
       <span class="plaque"><small>Rent due</small><b id="rent">$0</b></span>
       <button class="icon-btn" id="paperBtn" title="Re-read today's paper" aria-label="Re-read today's paper">📰</button>
       <button class="icon-btn" id="soundBtn" title="Sound on/off" aria-label="Toggle sound">🔊</button>
     </div>
   </header>
 
-  <section class="scene" id="scene">
-    <div class="layer" id="backdrop"></div>
-    <div class="lightcone"></div>
-    <div class="dust" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    <div class="person" id="person"></div>
-    <div class="bubble" id="speech">…</div>
-    <div class="layer counter-wrap" id="counter"></div>
-    <div class="nameplate"><b id="sellerName">—</b><small id="sellerType">—</small><span id="patience"></span></div>
-    <div class="pricetag" id="tag"><small id="askLabel">Asking</small><b id="ask">$0</b></div>
-    <div class="register" id="register"></div>
-    <div class="pedestal"></div>
-    <div class="stage" id="stage"></div>
-    <div class="item-plaque" id="itemTitle">—</div>
-    <button class="uv-btn small" id="uvView" disabled>UV view</button>
-  </section>
-
-  <section class="bench">
-    <div class="panel tools">
-      <h3>Tools <span class="time" id="timePips" title="Inspection actions left"></span></h3>
-      <div class="toolbtns" id="toolList"></div>
-    </div>
-    <div class="panel deal">
-      <div class="offer-row">
-        <label for="offer" id="offerLabel">Your offer</label>
-        <div class="money-input"><span>$</span><input id="offer" type="number" min="0" step="10" inputmode="numeric"></div>
-        <div class="quick" id="quick"></div>
+  <main class="shop">
+    <aside class="customer">
+      <div class="scene" id="scene">
+        <div class="layer" id="backdrop"></div>
+        <div class="person" id="person"></div>
+        <div class="layer counter-wrap" id="counter"></div>
       </div>
-      <div class="actions">
-        <button class="primary" id="bOffer">Make offer</button>
-        <button id="bAccept">Pay asking price</button>
-        <button class="ghost" id="bPass">No thanks</button>
-      </div>
-    </div>
-  </section>
+      <div class="nameplate"><b id="sellerName">—</b><small id="sellerType">—</small><span id="patience"></span></div>
+      <div class="bubble" id="speech">…</div>
+      <div class="pricetag" id="tag"><small id="askLabel">Asking</small><b id="ask">—</b></div>
+    </aside>
 
-  <section class="lower">
-    <div class="panel notebook">
-      <h3 class="hand">Notebook</h3>
-      <ul class="notes" id="notes"></ul>
-    </div>
-    <div class="panel shelf">
-      <h3>Stash <small id="stashCount"></small></h3>
-      <div class="inv" id="inv"></div>
-    </div>
+    <section class="bench" id="bench">
+      <div class="bench-top">
+        <div class="item-title" id="itemTitle">—</div>
+        <div class="lab" title="Lab tests left for this customer (UV, acid, dating, X-ray)"><small>Lab tests</small><span class="time" id="timePips"></span></div>
+      </div>
+      <div class="bench-main" id="benchMain">
+        <div class="tray" id="tray">
+          <div class="item-box" id="itemBox">
+            <div class="ilayer base" id="itemBase"></div>
+            <div class="ilayer uvl" id="itemUV"></div>
+            <div class="ilayer xl" id="itemX"></div>
+          </div>
+        </div>
+        <div class="scale" id="scale" title="Drag the item here, or click, to weigh it">
+          <div class="scale-item" id="scaleItem"></div>
+          <div id="scaleArt"></div>
+        </div>
+        <div class="lens hidden" id="lens"><div class="lens-glass"><div class="lens-inner" id="lensInner"></div></div></div>
+        <div class="beam hidden" id="beam"></div>
+        <div class="bench-hint" id="benchHint"></div>
+      </div>
+      <div class="toolroll" id="toolList"></div>
+    </section>
+
+    <aside class="side">
+      <div class="panel deal">
+        <div class="offer-row">
+          <label for="offer" id="offerLabel">Your offer</label>
+          <div class="money-input"><span>$</span><input id="offer" type="number" min="0" step="10" inputmode="numeric"></div>
+          <div class="quick" id="quick"></div>
+        </div>
+        <div class="actions">
+          <button class="primary" id="bOffer">Make offer</button>
+          <button id="bAccept">Pay asking price</button>
+          <button class="ghost" id="bPass">No thanks</button>
+        </div>
+      </div>
+      <div class="panel notebook">
+        <h3 class="hand">Notebook</h3>
+        <ul class="notes" id="notes"></ul>
+      </div>
+    </aside>
+  </main>
+
+  <section class="panel shelf">
+    <h3>Stash <small id="stashCount"></small></h3>
+    <div class="inv" id="inv"></div>
   </section>
 </div>
 
