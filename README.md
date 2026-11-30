@@ -63,8 +63,21 @@ Each item has a maker, a claimed era, a condition grade, and a set of possible h
 - **Fast talkers** ask high and carry the most fakes, reproductions and restorations.
 - **Nervous sellers** want quick cash, and they're the usual source of stolen goods.
 
+## Look and feel
+
+All art is drawn in code as SVG. There are no image files.
+
+- **The shop.** An illustrated room with a damask wall, shelves of wares, a ship painting, a pendulum clock and a hanging lamp. The window's sky moves from morning to dusk as customers come and go, and the weather changes each day.
+- **Customers.** Generated portraits (skin tone, hair, outfit, hats, glasses, jewellery) whose faces react as they lose patience. They blink, talk, and walk in and out.
+- **Items.** Shaded metal, glaze, wood, leather and gems on a velvet pedestal, with scratches, hidden UV glow and maker's marks.
+- **Tool effects.** A magnifying lens shows the mark up close. The UV lamp darkens the room, the X-ray scans the item, acid fizzes green or red, and an hourglass spins for the dating kit. Coins fly into the brass cash register.
+- **Screens.** The menus are parchment, notes go into a lined notebook, the stash is a shelf of thumbnails, and the auction lots are revealed one at a time with a gavel.
+
 ## Files
 
 - `index.html`: layout
-- `style.css`: styles
-- `game.js`: game logic and procedurally drawn SVG items
+- `style.css`: styles and animations
+- `art.js`: procedural SVG art for items, customers, the shop backdrop, the counter and the cash register
+- `game.js`: game logic, flow and rendering
+
+Fonts come from Google Fonts (Playfair Display, Inter and Caveat), with system fonts as a fallback when offline.

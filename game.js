@@ -12,6 +12,7 @@
   const round10 = (n) => Math.max(5, Math.round(n / 10) * 10);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = randi(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const Art = window.Art;
 
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -20,7 +21,9 @@
 
   // ================= sound =================
   let actx = null;
+  let muted = store.get("appraiser.muted", false);
   function beep(freq = 600, dur = 0.08, type = "sine", vol = 0.05) {
+    if (muted) return;
     try {
       actx = actx || new (window.AudioContext || window.webkitAudioContext)();
       const o = actx.createOscillator(), g = actx.createGain();
@@ -34,15 +37,16 @@
     coin: () => { beep(880, 0.07, "triangle"); setTimeout(() => beep(1320, 0.12, "triangle"), 70); },
     bad: () => beep(180, 0.2, "sawtooth", 0.04),
     tool: () => beep(520, 0.05, "square", 0.03),
-    gavel: () => beep(140, 0.12, "square", 0.06),
+    gavel: () => { beep(140, 0.12, "square", 0.07); setTimeout(() => beep(90, 0.1, "square", 0.05), 60); },
     find: () => { [660, 880, 1100, 1320].forEach((f, i) => setTimeout(() => beep(f, 0.09, "triangle"), i * 80)); },
+    bell: () => { beep(1568, 0.25, "sine", 0.04); setTimeout(() => beep(2093, 0.3, "sine", 0.025), 40); },
   };
 
   // ================= content =================
   // Makers run from most to least prestigious. The top two can be forged.
   const CATS = {
     ring: {
-      label: "Gem ring", icon: "💍", metal: true, metalKind: "gold", markSpot: [150, 210],
+      label: "Gem ring", icon: "💍", metal: true, metalKind: "gold", markSpot: [150, 240],
       makers: [
         { name: "Lavergne", mark: "LAVERGNE PARIS 18K", base: 3600 },
         { name: "Orsini", mark: "ORSINI 14K", base: 900 },
@@ -67,7 +71,7 @@
       ],
     },
     teapot: {
-      label: "Silver teapot", icon: "🫖", metal: true, metalKind: "silver", markSpot: [150, 238],
+      label: "Silver teapot", icon: "🫖", metal: true, metalKind: "silver", markSpot: [150, 240],
       makers: [
         { name: "Ashcombe", mark: "ASHCOMBE · STERLING · LION", base: 1900 },
         { name: "Blythe & Rowe", mark: "BLYTHE & ROWE · SHEFFIELD", base: 460 },
@@ -75,7 +79,7 @@
       ],
     },
     watch: {
-      label: "Pocket watch", icon: "⌚", metal: true, metalKind: "gold", markSpot: [150, 190],
+      label: "Pocket watch", icon: "⌚", metal: true, metalKind: "gold", markSpot: [150, 220],
       makers: [
         { name: "Brevik", mark: "BREVIK ✦ GENÈVE", base: 4200 },
         { name: "Hartwell & Sons", mark: "HARTWELL & SONS · LONDON", base: 1300 },
@@ -84,7 +88,7 @@
       ],
     },
     painting: {
-      label: "Oil painting", icon: "🖼️", metal: false, markSpot: [222, 212],
+      label: "Oil painting", icon: "🖼️", metal: false, markSpot: [220, 212],
       makers: [
         { name: "A. Verhoeven", mark: "A. Verhoeven", base: 7800 },
         { name: "M. Castellane", mark: "M. Castellane", base: 2400 },
@@ -93,7 +97,7 @@
       ],
     },
     book: {
-      label: "Antique book", icon: "📕", metal: false, markSpot: [96, 238],
+      label: "Antique book", icon: "📕", metal: false, markSpot: [76, 236],
       makers: [
         { name: "Hollis & Grey", mark: "HOLLIS & GREY · FIRST EDITION", base: 2300 },
         { name: "Penwright Press", mark: "PENWRIGHT PRESS", base: 420 },
@@ -109,7 +113,7 @@
       ],
     },
     violin: {
-      label: "Violin", icon: "🎻", metal: false, markSpot: [170, 176],
+      label: "Violin", icon: "🎻", metal: false, markSpot: [172, 176],
       makers: [
         { name: "P. Guarnelli", mark: "Pietro Guarnelli · Cremona", base: 9000 },
         { name: "J.T. Marsh", mark: "J.T. MARSH · BRISTOL", base: 1800 },
@@ -117,7 +121,7 @@
       ],
     },
     musicbox: {
-      label: "Music box", icon: "🎶", metal: false, markSpot: [150, 198],
+      label: "Music box", icon: "🎶", metal: false, markSpot: [150, 205],
       makers: [
         { name: "Montclair Frères", mark: "MONTCLAIR FRÈRES · STE-CROIX", base: 2700 },
         { name: "Albrecht Werke", mark: "ALBRECHT WERKE", base: 650 },
@@ -125,7 +129,7 @@
       ],
     },
     sabre: {
-      label: "Cavalry sabre", icon: "⚔️", metal: true, metalKind: "steel", markSpot: [122, 196],
+      label: "Cavalry sabre", icon: "⚔️", metal: true, metalKind: "steel", markSpot: [130, 196],
       makers: [
         { name: "Kastell", mark: "KASTELL · SOLINGHEIM", base: 2800 },
         { name: "Fenwick Arms", mark: "FENWICK ARMS · PATTERN 1896", base: 700 },
@@ -133,7 +137,7 @@
       ],
     },
     globe: {
-      label: "Desk globe", icon: "🌐", metal: false, markSpot: [150, 258],
+      label: "Desk globe", icon: "🌐", metal: false, markSpot: [132, 206],
       makers: [
         { name: "Halvard & Vane", mark: "HALVARD & VANE · CARTOGRAPHERS", base: 3200 },
         { name: "Pelling Maps", mark: "PELLING MAPS LTD.", base: 600 },
@@ -165,9 +169,9 @@
     loupe: { icon: "🔎", name: "Loupe", desc: "Maker's mark & engravings", cost: 0 },
     catalog: { icon: "📖", name: "Catalog", desc: "Genuine mark & price range", cost: 0 },
     uv: { icon: "🔦", name: "UV lamp", desc: "Condition & hidden repairs", cost: 450 },
-    acid: { icon: "🧪", name: "Acid test kit", desc: "Metal purity: exposes plated fakes", cost: 650 },
-    dating: { icon: "⏳", name: "Dating kit", desc: "True age: exposes reproductions", cost: 800 },
-    xray: { icon: "🦴", name: "X-ray scanner", desc: "Inner build & hidden contents", cost: 1200 },
+    acid: { icon: "🧪", name: "Acid kit", desc: "Exposes plated fakes", cost: 650 },
+    dating: { icon: "⏳", name: "Dating kit", desc: "Exposes reproductions", cost: 800 },
+    xray: { icon: "🦴", name: "X-ray", desc: "Inner build & hidden contents", cost: 1200 },
   };
 
   const UPGRADES = [
@@ -204,11 +208,10 @@
 
   const FIRST = ["Agnes", "Walter", "Mabel", "Otto", "Rosa", "Felix", "Iris", "Bernard", "Dot", "Harvey", "Lena", "Cyril", "Nell", "Rudy", "Vera", "Gus", "Edith", "Monty", "Pearl", "Sid"];
   const LAST = ["Pembrook", "Quill", "Ashby", "Marlow", "Finch", "Dunmore", "Thistle", "Crane", "Holloway", "Bexley", "Moss", "Larkin"];
-  const FACES = ["👵", "👴", "🧔", "👩‍🦰", "🧑‍🦳", "👨‍🦲", "👩", "🧑", "🧕", "👱‍♀️", "🧑‍🎨", "🤠"];
-  const BUYER_FACES = ["🧐", "🤵", "💁", "🧑‍💼", "👒", "🎩"];
   const STREETS = ["Elm Street", "Larkspur Lane", "Harbor Road", "Old Mill Row", "Kingsgate", "Willow Crescent"];
   const LETTERS = "ABCDEFGHJKLMNPRSTW";
   const initials = () => `${pick(LETTERS)}.${pick(LETTERS)}.`;
+  const WEATHER = { sunny: "☀️ Sunny", cloudy: "☁️ Overcast", rain: "🌧️ Rain", snow: "❄️ Snow" };
 
   const TYPES = {
     clueless: {
@@ -317,7 +320,9 @@
       const catKey = pick(cats);
       stolen = { catKey, makerIndex: randi(0, 1), engraving: `To ${initials()}`, street: pick(STREETS), arrives: chance(0.7) ? randi(0, PER_DAY - 1) : -1 };
     }
-    return { market: m, stolen, newCats, tip: pick(TIPS) };
+    const r = Math.random();
+    const weather = r < 0.4 ? "sunny" : r < 0.7 ? "cloudy" : r < 0.9 || S.day < 5 ? "rain" : "snow";
+    return { market: m, stolen, newCats, tip: pick(TIPS), weather };
   }
 
   function showPaper(onClose) {
@@ -332,13 +337,13 @@
         : `<p><b>Burglary on ${p.stolen.street}.</b> A ${esc(c.label.toLowerCase())} was among the items taken. Police warn dealers to be careful. <span class="muted">(The police hot-sheet would give you the details.)</span></p>`;
     }
     const arrivals = p.newCats.length
-      ? `<p class="news-new">🆕 Word is spreading! Owners of <b>${p.newCats.map((k) => CATS[k].label.toLowerCase() + "s").join("</b> and <b>")}</b> will start visiting your shop.${p.newCats.some((k) => !S.guides[guideFor(k)]) ? " A matching guide at the supplier helps you value them." : ""}</p>`
+      ? `<p class="news-new">🆕 <b>Word is spreading!</b> Owners of <b>${p.newCats.map((k) => CATS[k].label.toLowerCase() + "s").join("</b> and <b>")}</b> will start visiting your shop.${p.newCats.some((k) => !S.guides[guideFor(k)]) ? " A matching guide at the supplier helps you value them." : ""}</p>`
       : "";
-    showModal(`<div class="paper"><div class="masthead">The Daily Gavel</div><div class="dateline">Day ${S.day} of ${DAYS} · Rent tonight ${money(RENT[S.day - 1])}</div>
+    showModal(`<div class="paper"><div class="masthead">The Daily Gavel</div>
+      <div class="dateline"><span>Day ${S.day} of ${DAYS}</span><span>${WEATHER[p.weather]}</span><span>Rent tonight ${money(RENT[S.day - 1])}</span></div>
       ${arrivals}
-      <h4>Market watch</h4>${mk}
-      <h4>Police blotter</h4>${crime}
-      <h4>Dealer's tip</h4><p>${esc(p.tip)}</p></div>
+      <div class="cols"><div><h4>Market watch</h4>${mk}</div>
+      <div><h4>Police blotter</h4>${crime}<h4>Dealer's tip</h4><p>${esc(p.tip)}</p></div></div></div>
       <div class="btnrow"><button class="primary" id="mPaper">${onClose ? "Open the shop" : "Close"}</button></div>`);
     $("mPaper").onclick = () => { hideModal(); if (onClose) onClose(); };
   }
@@ -372,7 +377,7 @@
       treasure: !cat.metal && !fake && chance(0.08) ? (() => { const t = pick(TREASURES); return { name: t.name, value: round10(rand(...t.value)) }; })() : null,
       engraving: opts.engraving || (chance(0.25) ? `To ${initials()}` : null),
       stolen: !!opts.stolen,
-      palette: makePalette(), seed: Math.random(),
+      palette: Art.palette(), seed: Math.random(),
       found: {}, paid: 0,
       buyerNotices: chance(0.6),
     };
@@ -405,11 +410,12 @@
     const tongue = has("tongue") ? 0.92 : 1;
     const believed = it.knowsMaker && type !== "nervous" ? claimedValue(it) : claimedValue(it) * rand(0.25, 0.6);
     const ask = round10(believed * rand(...T.askMul));
+    const patience = T.patience + (has("tongue") ? 1 : 0);
     return {
-      kind: "seller", type, T,
-      name: `${pick(FIRST)} ${pick(LAST)}`, face: type === "nervous" ? pick(["🫣", "😬", "🧢", "🕶️"]) : pick(FACES),
-      speech: pick(T.lines).replace("{claim}", claim),
-      patience: T.patience + (has("tongue") ? 1 : 0),
+      uid: ++uid, kind: "seller", type, T, look: Art.makeLook(type),
+      name: `${pick(FIRST)} ${pick(LAST)}`,
+      speech: pick(T.lines).replace("{claim}", claim).replace(/([.!?…]\s+)([a-z])/g, (m, a, b) => a + b.toUpperCase()),
+      patience, maxPatience: patience,
       ask, min: round10(ask * rand(...T.minMul) * tongue), lastOffer: 0,
       item: it, time: maxTime(),
     };
@@ -421,13 +427,14 @@
     let want = null;
     if (r < 0.65 && stashCats.length) want = pick(stashCats);
     else if (r < 0.85) want = pick(availableCats(S.day));
-    const name = `${pick(FIRST)} ${pick(LAST)}`;
     const speech = want
       ? pick([`I collect ${CATS[want].label.toLowerCase()}s. Got anything good?`, `Looking for a nice ${CATS[want].label.toLowerCase()}. What do you have?`, `My partner's birthday is coming. Any ${CATS[want].label.toLowerCase()}s?`])
       : pick(["I'm furnishing a new place. Show me your best piece!", "Just browsing… anything special today?"]);
+    const patience = 3 + (has("tongue") ? 1 : 0);
     return {
-      kind: "buyer", name, face: pick(BUYER_FACES), want, speech,
-      patience: 3 + (has("tongue") ? 1 : 0), quotes: {}, selected: null,
+      uid: ++uid, kind: "buyer", look: Art.makeLook("buyer"),
+      name: `${pick(FIRST)} ${pick(LAST)}`, want, speech,
+      patience, maxPatience: patience, quotes: {}, selected: null,
     };
   }
 
@@ -446,171 +453,11 @@
     return q;
   }
 
-  // ================= art =================
-  function makePalette() {
-    return {
-      metal: pick([["#d9b25b", "#9c7a2c"], ["#c9ccd1", "#8a8f98"], ["#c98b5b", "#8b5a35"]]),
-      silver: pick([["#d7dbe0", "#8d949e"], ["#e4e1d8", "#9a958a"]]),
-      glaze: pick([["#3d6fb5", "#e8eef7"], ["#2f8a6d", "#f1efe4"], ["#b2453a", "#f3e9d8"], ["#6d4aa8", "#efe8f5"]]),
-      gem: pick(["#d0263c", "#1f8fd6", "#22a35c", "#f2f2f2", "#7b3fbf"]),
-      cover: pick(["#6b1f24", "#1f3b5a", "#2b4a2b", "#4a3424", "#2a2a2a"]),
-      sky: pick([["#f4c58a", "#c96f4a"], ["#9cc3e6", "#4d7fb0"], ["#cfd8c4", "#7a9a6b"], ["#e8b3a8", "#7d4f6d"]]),
-      hill: pick(["#4c6b3a", "#5b4a33", "#3c5a5a", "#6b5a3a"]),
-      wood: pick([["#a0522d", "#6b3418"], ["#8b4513", "#5a2d0c"], ["#b5651d", "#7a4010"], ["#7a3e1d", "#4a220d"]]),
-      sea: pick([["#cdbb8c", "#a28d5a"], ["#8fb8c9", "#5f8ea3"], ["#d8c9a0", "#b3a06c"]]),
-      leather: pick(["#1f1f1f", "#3a2a1f", "#2b2f3a"]),
-    };
-  }
-
-  function drawArt(it) {
-    const p = it.palette, s = it.seed;
-    switch (it.catKey) {
-      case "watch":
-        return `
-          <path d="M150 52 a14 14 0 1 1 0.1 0" fill="none" stroke="${p.metal[0]}" stroke-width="7"/>
-          <rect x="140" y="62" width="20" height="18" rx="4" fill="${p.metal[1]}"/>
-          <circle cx="150" cy="160" r="86" fill="${p.metal[0]}" stroke="${p.metal[1]}" stroke-width="6"/>
-          <circle cx="150" cy="160" r="70" fill="#fbf6ea" stroke="${p.metal[1]}" stroke-width="2"/>
-          ${Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2; const r1 = i % 3 ? 62 : 56; return `<line x1="${150 + Math.cos(a) * r1}" y1="${160 + Math.sin(a) * r1}" x2="${150 + Math.cos(a) * 67}" y2="${160 + Math.sin(a) * 67}" stroke="#333" stroke-width="${i % 3 ? 1.5 : 3}"/>`; }).join("")}
-          <line x1="150" y1="160" x2="${150 + 35 * Math.cos(s * 6.28)}" y2="${160 + 35 * Math.sin(s * 6.28)}" stroke="#222" stroke-width="4" stroke-linecap="round"/>
-          <line x1="150" y1="160" x2="${150 + 52 * Math.cos(s * 40)}" y2="${160 + 52 * Math.sin(s * 40)}" stroke="#222" stroke-width="2.5" stroke-linecap="round"/>
-          <circle cx="150" cy="160" r="4" fill="#222"/>
-          <rect x="128" y="186" width="44" height="8" rx="2" fill="#e9e0cc"/>`;
-      case "vase":
-        return `
-          <path d="M120 50 h60 v14 q-4 10 -6 24 q44 40 40 100 q-4 58 -42 78 h-44 q-38 -20 -42 -78 q-4 -60 40 -100 q-2 -14 -6 -24 z" fill="${p.glaze[1]}" stroke="#00000033" stroke-width="2"/>
-          <path d="M94 150 q56 18 112 0" stroke="${p.glaze[0]}" stroke-width="10" fill="none"/>
-          <path d="M96 190 q54 18 108 0" stroke="${p.glaze[0]}" stroke-width="4" fill="none"/>
-          ${Array.from({ length: 5 }, (_, i) => `<circle cx="${110 + i * 20}" cy="${172 + (i % 2) * 4}" r="5" fill="${p.glaze[0]}"/>`).join("")}
-          <path d="M128 112 q22 -14 44 0 q-22 24 -44 0z" fill="${p.glaze[0]}" opacity=".8"/>
-          <ellipse cx="150" cy="56" rx="30" ry="6" fill="#00000022"/>
-          <rect x="128" y="258" width="44" height="8" rx="2" fill="#00000022"/>`;
-      case "painting":
-        return `
-          <rect x="52" y="62" width="196" height="176" fill="#8a6a2e" stroke="#5c4519" stroke-width="4"/>
-          <rect x="66" y="76" width="168" height="148" fill="url(#sky${it.id})"/>
-          <circle cx="${110 + s * 80}" cy="118" r="16" fill="#fff4c9" opacity=".85"/>
-          <path d="M66 190 q40 -40 84 -10 q40 -34 84 0 v44 h-168z" fill="${p.hill}"/>
-          <path d="M66 205 q60 -20 168 4 v15 h-168z" fill="#00000033"/>
-          <path d="M${90 + s * 60} 192 v-24 m-8 8 l8 -8 8 8" stroke="#2a2a1a" stroke-width="3" fill="none"/>`;
-      case "coin":
-        return `
-          <circle cx="150" cy="150" r="96" fill="${p.metal[0]}" stroke="${p.metal[1]}" stroke-width="8"/>
-          <circle cx="150" cy="150" r="80" fill="none" stroke="${p.metal[1]}" stroke-width="2" stroke-dasharray="3 4"/>
-          <path d="M128 182 q-4 -46 18 -70 q22 -14 34 4 q6 10 0 18 l8 10 -10 4 q4 14 -8 22 q-10 8 -14 18z" fill="${p.metal[1]}" opacity=".75"/>
-          <rect x="120" y="226" width="60" height="10" rx="2" fill="${p.metal[1]}" opacity=".5"/>`;
-      case "ring":
-        return `
-          <ellipse cx="150" cy="180" rx="78" ry="62" fill="none" stroke="${p.metal[0]}" stroke-width="16"/>
-          <ellipse cx="150" cy="180" rx="78" ry="62" fill="none" stroke="${p.metal[1]}" stroke-width="2"/>
-          <path d="M126 124 l24 -16 24 16 -8 14 h-32z" fill="${p.metal[1]}"/>
-          <path d="M150 64 l30 26 -30 34 -30 -34z" fill="${p.gem}" stroke="#ffffff88" stroke-width="2"/>
-          <path d="M150 64 l-12 26 h24z M120 90 h60" stroke="#ffffffaa" stroke-width="1.5" fill="none"/>
-          <rect x="128" y="206" width="44" height="7" rx="2" fill="${p.metal[1]}" opacity=".6"/>`;
-      case "book":
-        return `
-          <rect x="78" y="58" width="150" height="196" rx="4" fill="${p.cover}" stroke="#00000055" stroke-width="3"/>
-          <rect x="70" y="58" width="22" height="196" rx="3" fill="${p.cover}" stroke="#00000066" stroke-width="2"/>
-          <rect x="70" y="58" width="22" height="196" rx="3" fill="#00000033"/>
-          <rect x="74" y="80" width="14" height="4" fill="#d9b25b"/><rect x="74" y="226" width="14" height="4" fill="#d9b25b"/>
-          <rect x="108" y="92" width="96" height="58" fill="none" stroke="#d9b25b" stroke-width="2"/>
-          <rect x="120" y="108" width="72" height="6" fill="#d9b25b"/><rect x="128" y="124" width="56" height="4" fill="#d9b25b"/>
-          <path d="M228 64 v186" stroke="#efe6d0" stroke-width="5"/>
-          <rect x="84" y="234" width="24" height="10" fill="#00000033"/>`;
-      case "camera":
-        return `
-          <rect x="125" y="66" width="50" height="26" rx="4" fill="${p.silver[1]}"/>
-          <rect x="60" y="84" width="180" height="28" rx="8" fill="${p.silver[0]}" stroke="${p.silver[1]}" stroke-width="2"/>
-          <rect x="60" y="104" width="180" height="110" rx="8" fill="${p.leather}"/>
-          ${Array.from({ length: 9 }, (_, i) => `<line x1="64" y1="${112 + i * 11}" x2="236" y2="${112 + i * 11}" stroke="#ffffff10" stroke-width="3"/>`).join("")}
-          <circle cx="212" cy="78" r="7" fill="${p.silver[1]}"/>
-          <circle cx="150" cy="160" r="50" fill="${p.silver[0]}" stroke="${p.silver[1]}" stroke-width="3"/>
-          <circle cx="150" cy="160" r="38" fill="#141414"/>
-          <circle cx="150" cy="160" r="24" fill="#22344f"/>
-          <circle cx="140" cy="150" r="7" fill="#ffffff55"/>
-          <rect x="80" y="92" width="40" height="11" rx="2" fill="${p.silver[1]}" opacity=".6"/>`;
-      case "violin":
-        return `
-          <rect x="146" y="36" width="8" height="96" fill="#1e140c"/>
-          <circle cx="150" cy="36" r="9" fill="${p.wood[1]}"/><circle cx="150" cy="36" r="4" fill="${p.wood[0]}"/>
-          <path d="M150 112 C112 104 96 132 114 154 C96 170 88 222 150 246 C212 222 204 170 186 154 C204 132 188 104 150 112 Z" fill="${p.wood[0]}" stroke="${p.wood[1]}" stroke-width="4"/>
-          <path d="M150 112 C125 108 112 130 126 150" fill="none" stroke="#ffffff22" stroke-width="6"/>
-          <path d="M128 162 q-6 14 4 30 M172 162 q6 14 -4 30" stroke="#1a0f08" stroke-width="4" fill="none" stroke-linecap="round"/>
-          <rect x="144" y="132" width="12" height="70" fill="#1e140c"/>
-          <rect x="132" y="198" width="36" height="5" fill="#e9d8b0"/>
-          <path d="M142 214 h16 l-3 26 h-10z" fill="#1e140c"/>
-          ${[145, 148.5, 151.5, 155].map((x) => `<line x1="${x}" y1="40" x2="${x}" y2="216" stroke="#ddd" stroke-width=".8"/>`).join("")}`;
-      case "musicbox":
-        return `
-          <path d="M70 130 L88 64 L248 64 L230 130 Z" fill="${p.wood[1]}" stroke="#00000055" stroke-width="2"/>
-          <path d="M98 74 L232 74 L220 122 L84 122 Z" fill="#c9b9a0" opacity=".35"/>
-          <rect x="64" y="128" width="172" height="104" rx="6" fill="${p.wood[0]}" stroke="${p.wood[1]}" stroke-width="3"/>
-          <rect x="76" y="140" width="148" height="80" rx="4" fill="none" stroke="#e3b45a" stroke-width="2" stroke-dasharray="6 3"/>
-          <path d="M150 150 l10 14 -10 14 -10 -14z" fill="#e3b45a"/>
-          <rect x="124" y="190" width="52" height="16" rx="3" fill="#d9b25b" stroke="#9c7a2c"/>
-          <line x1="236" y1="180" x2="258" y2="180" stroke="#9c7a2c" stroke-width="4"/>
-          <path d="M258 180 v-18 h10" stroke="#9c7a2c" stroke-width="4" fill="none"/>
-          <path d="M${120 + s * 60} 100 q4 -16 0 -20 M${126 + s * 60} 96 q6 -10 2 -18" stroke="#e3b45a" stroke-width="2" fill="none"/>`;
-      case "teapot":
-        return `
-          <path d="M78 150 q-44 6 -32 50 q8 26 34 18" stroke="${p.silver[1]}" stroke-width="11" fill="none" stroke-linecap="round"/>
-          <path d="M218 176 q34 -8 42 -58 l10 4 q-4 58 -46 74z" fill="${p.silver[0]}" stroke="${p.silver[1]}" stroke-width="2"/>
-          <ellipse cx="150" cy="178" rx="76" ry="60" fill="${p.silver[0]}" stroke="${p.silver[1]}" stroke-width="3"/>
-          <path d="M96 158 q20 -40 70 -36" stroke="#ffffff99" stroke-width="7" fill="none" stroke-linecap="round"/>
-          <ellipse cx="150" cy="124" rx="42" ry="12" fill="${p.silver[1]}"/>
-          <circle cx="150" cy="106" r="9" fill="${p.silver[0]}" stroke="${p.silver[1]}" stroke-width="2"/>
-          <path d="M100 200 q50 22 100 0" stroke="${p.silver[1]}" stroke-width="2" fill="none"/>
-          <ellipse cx="150" cy="238" rx="50" ry="9" fill="${p.silver[1]}"/>`;
-      case "globe":
-        return `
-          <rect x="146" y="222" width="8" height="30" fill="${p.wood[1]}"/>
-          <ellipse cx="150" cy="258" rx="54" ry="11" fill="${p.wood[0]}" stroke="${p.wood[1]}" stroke-width="3"/>
-          <circle cx="150" cy="138" r="82" fill="${p.sea[0]}" stroke="${p.sea[1]}" stroke-width="2"/>
-          <path d="M104 92 q22 -12 34 6 q4 20 -14 26 q-8 18 -26 6 q-12 -20 6 -38z" fill="${p.sea[1]}"/>
-          <path d="M162 110 q30 -8 40 14 q8 26 -12 40 q-6 30 -26 20 q-10 -24 0 -40 q-14 -18 -2 -34z" fill="${p.sea[1]}"/>
-          <path d="M110 176 q18 -6 24 10 q-6 18 -20 10z" fill="${p.sea[1]}"/>
-          <ellipse cx="150" cy="138" rx="82" ry="26" fill="none" stroke="#00000022"/>
-          <ellipse cx="150" cy="138" rx="34" ry="82" fill="none" stroke="#00000022"/>
-          <path d="M66 138 a84 84 0 0 1 168 0" fill="none" stroke="#c9a14a" stroke-width="6" transform="rotate(-18 150 138)"/>`;
-      case "sabre":
-        return `
-          <path d="M108 206 Q196 160 256 48 Q212 150 116 216 Z" fill="#dfe3e8" stroke="#8a8f98" stroke-width="2"/>
-          <path d="M112 210 Q196 166 250 58" stroke="#ffffff" stroke-width="1.5" fill="none" opacity=".8"/>
-          <path d="M92 198 q28 -10 30 20 q-24 22 -40 4" fill="none" stroke="${p.metal[0]}" stroke-width="6"/>
-          <ellipse cx="106" cy="212" rx="18" ry="7" transform="rotate(-40 106 212)" fill="${p.metal[0]}" stroke="${p.metal[1]}" stroke-width="2"/>
-          <line x1="98" y1="220" x2="62" y2="256" stroke="${p.leather}" stroke-width="13" stroke-linecap="round"/>
-          ${[0, 1, 2, 3].map((i) => `<line x1="${92 - i * 8}" y1="${220 + i * 8}" x2="${100 - i * 8}" y2="${228 + i * 8}" stroke="${p.metal[0]}" stroke-width="2"/>`).join("")}
-          <circle cx="58" cy="260" r="8" fill="${p.metal[0]}" stroke="${p.metal[1]}" stroke-width="2"/>`;
-    }
-    return "";
-  }
-
-  function drawItem(it) {
-    const p = it.palette;
-    const scratches = it.scratches.map(([x1, y1, x2, y2]) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffffff" stroke-opacity=".45" stroke-width="1.2"/>`).join("");
-    const uv = it.restorePatches.map((r) => `<circle class="uvspot" cx="${r.x}" cy="${r.y}" r="${r.r}" fill="#c6ff5e" filter="url(#glow)"/>`).join("");
-    const [mx, my] = it.cat.markSpot;
-    const xr = it.found.xray && it.treasure ? `<g><circle cx="150" cy="150" r="20" fill="none" stroke="#7ef0ff" stroke-width="3" stroke-dasharray="4 3"/><text x="150" y="157" text-anchor="middle" font-size="20">✨</text></g>` : "";
-    const art = drawArt(it);
-    return `<svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(it.cat.label)}">
-      <defs>
-        <linearGradient id="sky${it.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.sky[0]}"/><stop offset="1" stop-color="${p.sky[1]}"/></linearGradient>
-        <filter id="glow"><feGaussianBlur stdDeviation="5"/></filter>
-        <filter id="white${it.id}"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0"/></filter>
-        <mask id="shape${it.id}"><g filter="url(#white${it.id})">${art}</g></mask>
-        <filter id="uvf"><feColorMatrix type="matrix" values="0.08 0.08 0.08 0 0  0.03 0.03 0.03 0 0.01  0.25 0.25 0.25 0 0.12  0 0 0 1 0"/></filter>
-      </defs>
-      <ellipse cx="150" cy="275" rx="100" ry="12" fill="#00000055"/>
-      <g class="item-art">${art}${scratches}</g>
-      <g mask="url(#shape${it.id})">${uv}</g>${xr}
-      <circle class="markring" cx="${mx}" cy="${my}" r="22" fill="none" stroke="#ffe28a" stroke-width="3" stroke-dasharray="5 4"/>
-    </svg>`;
-  }
-
   // ================= notes / knowledge =================
   const refKey = (it) => `${it.catKey}:${it.maker.name}`;
   const hasGuide = (catKey) => !!S.guides[guideFor(catKey)];
   const makerKnown = (it) => it.knowsMaker || it.found.loupe;
+  const isHot = (it) => { const st = S.paper && S.paper.stolen; return has("hotsheet") && st && it.engraving === st.engraving && it.catKey === st.catKey; };
 
   function itemNotes(it, { forSale = false } = {}) {
     const out = [];
@@ -618,12 +465,11 @@
     if (!forSale) out.push({ cls: "", html: `<b>First look:</b> ${wear > 8 ? "Heavily worn." : wear > 3 ? "Some visible wear." : "Looks clean."}` });
     if (it.found.loupe) {
       out.push({ cls: "", html: `<b>Mark reads:</b><br><span class="mark">${esc(it.mark)}</span>${it.engraving ? `<br><b>Engraved:</b> <i>“${esc(it.engraving)}”</i>` : ""}` });
-      if (has("loupe10") && it.fake) out.push({ cls: "bad", html: "⚠️ The 10× loupe shows uneven engraving. This mark looks <b>forged</b>." });
-      else if (has("loupe10") && it.makerIndex <= 1) out.push({ cls: "good", html: "✔️ The engraving is crisp and consistent." });
-      const st = S.paper && S.paper.stolen;
-      if (has("hotsheet") && st && it.engraving === st.engraving && it.catKey === st.catKey) out.push({ cls: "bad", html: "🚨 <b>Matches the police hot-sheet!</b> This item is stolen." });
+      if (has("loupe10") && it.fake) out.push({ cls: "bad", html: "The 10× loupe shows uneven engraving. This mark looks <b>forged</b>." });
+      else if (has("loupe10") && it.makerIndex <= 1) out.push({ cls: "good", html: "The engraving is crisp and consistent." });
+      if (isHot(it)) out.push({ cls: "bad", html: "🚨 <b>Matches the police hot-sheet!</b> This item is stolen." });
     }
-    if (it.found.uv) out.push({ cls: it.restored ? "bad" : "good", html: `<b>Condition:</b> ${grade(it.cond)}<br>${it.restored ? "⚠️ Glowing patches under UV mean it's been <b>restored</b>. Collectors pay less." : "No restoration under UV."}` });
+    if (it.found.uv) out.push({ cls: it.restored ? "bad" : "good", html: `<b>Condition:</b> ${grade(it.cond)}<br>${it.restored ? "Glowing patches under UV mean it's been <b>restored</b>. Collectors pay less." : "No restoration under UV."}` });
     if (it.found.acid) {
       const kind = it.cat.metalKind;
       const ok = { gold: "Solid gold. It passes the acid test.", silver: "Solid sterling silver. It passes.", steel: "Period carbon steel with a fold pattern. Passes." }[kind];
@@ -661,25 +507,35 @@
     if (it.found.uv && it.restored) f.push("🛠 restored");
     if (it.found.dating && it.repro) f.push("⏳ repro");
     if (it.found.xray && it.treasure) f.push("✨ treasure");
+    if (isHot(it)) f.push("🚨 stolen");
     return f;
   }
 
   // ================= tool use =================
   function toolState(id) {
     const c = S.customer;
-    if (!S.tools[id]) return { ok: false, why: `🔒 Supplier: ${money(TOOLS[id].cost)}` };
+    if (!S.tools[id]) return { ok: false, why: `🔒 ${money(TOOLS[id].cost)}` };
     if (!c || c.kind !== "seller") return { ok: false, why: TOOLS[id].desc };
     const it = c.item;
-    if (it.found[id]) return { ok: false, why: "Done" };
+    if (it.found[id]) return { ok: false, why: "Done", done: true };
     if (id === "acid" && !it.cat.metal) return { ok: false, why: "Metal items only" };
-    if (id === "xray" && it.cat.metal) return { ok: false, why: "Non-metal items only" };
+    if (id === "xray" && it.cat.metal) return { ok: false, why: "Non-metal only" };
     if (id === "catalog") {
-      if (!hasGuide(it.catKey)) return { ok: false, why: `Needs the “${GUIDES[guideFor(it.catKey)].name}” guide` };
-      if (!makerKnown(it)) return { ok: false, why: "Unknown maker: use the loupe first" };
+      if (!hasGuide(it.catKey)) return { ok: false, why: `Needs “${GUIDES[guideFor(it.catKey)].name}”` };
+      if (!makerKnown(it)) return { ok: false, why: "Unknown maker: loupe first" };
       if (S.notebook[refKey(it)]) return { ok: true, why: "In notebook (free)", free: true };
     }
     if (c.time <= 0) return { ok: false, why: "Out of time" };
     return { ok: true, why: TOOLS[id].desc };
+  }
+
+  function fx(cls, opts = {}) {
+    const el = document.createElement("div");
+    el.className = "fx " + cls;
+    Object.entries(opts.style || {}).forEach(([k, v]) => el.style.setProperty(k, v));
+    $("stage").appendChild(el);
+    setTimeout(() => el.remove(), opts.ms || 1400);
+    return el;
   }
 
   function useTool(id) {
@@ -692,11 +548,91 @@
     if (id === "catalog") S.notebook[refKey(it)] = true;
     if (id === "uv") S.uvOn = true;
     render();
-    if (id === "loupe") {
-      const stg = $("stage"); stg.classList.remove("loupe-anim"); void stg.offsetWidth; stg.classList.add("loupe-anim");
+    if (id === "xray") {
+      const stg = $("stage"); stg.classList.add("xraying"); fx("fx-xray");
+      setTimeout(() => stg.classList.remove("xraying"), 1300);
     }
-    if (id === "xray" && it.treasure) { sfx.find(); toast(`X-ray: something is hidden inside! (${it.treasure.name})`); }
+    if (id === "acid") {
+      fx("fx-drop", { ms: 700 });
+      setTimeout(() => {
+        for (let i = 0; i < 12; i++) fx("fx-fizz", { ms: 1100, style: { background: it.fake ? "#ff6a4a" : "#9dff7a", "--dx": `${rand(-60, 60)}px`, "--dy": `${rand(-90, -20)}px`, "animation-delay": `${i * 30}ms` } });
+      }, 550);
+    }
+    if (id === "loupe") setTimeout(() => { if (S.customer === c && !it.lensMini && !it.lensPinned) { it.lensMini = true; renderStage(it); } }, 3200);
+    if (id === "dating") fx("fx-hourglass", { ms: 1200 }).textContent = "⏳";
+    if (id === "catalog") fx("fx-page", { ms: 1000 }).textContent = "📖";
+    if (id === "xray" && it.treasure) { setTimeout(() => { sfx.find(); toast(`X-ray: something is hidden inside! (${it.treasure.name})`); }, 900); }
     else sfx.tool();
+  }
+
+  // ================= scene rendering =================
+  let lastPersonKey = "", lastStageKey = "";
+  function moodOf(c) {
+    if (c.flash) return c.flash;
+    const r = c.patience / c.maxPatience;
+    if (r >= 0.66) return c.type === "nervous" ? "neutral" : "happy";
+    if (r >= 0.34) return "neutral";
+    if (r > 0) return "annoyed";
+    return "angry";
+  }
+  function flashMood(c, mood, ms = 1300) {
+    c.flash = mood;
+    renderPerson();
+    setTimeout(() => { if (S.customer === c && c.flash === mood) { c.flash = null; renderPerson(); } }, ms);
+  }
+  function renderPerson() {
+    const c = S.customer;
+    if (!c) return;
+    const mood = moodOf(c);
+    const key = `${c.uid}:${mood}`;
+    if (key === lastPersonKey) return;
+    lastPersonKey = key;
+    $("person").innerHTML = Art.drawPerson(c.look, mood);
+  }
+  function personEnter() {
+    const el = $("person");
+    el.style.transition = "none";
+    el.classList.remove("leaving");
+    el.classList.add("out");
+    void el.offsetWidth;
+    el.style.transition = "";
+    requestAnimationFrame(() => el.classList.remove("out"));
+    sfx.bell();
+  }
+
+  function lensHTML(it) {
+    const [mx, my] = it.cat.markSpot;
+    const below = my < 150;
+    const left = Math.max(30, Math.min(70, (mx / 300) * 100));
+    const top = (my / 300) * 100;
+    return `<div class="lens${it.lensMini ? " mini" : ""}" id="lens" title="Click the lens to open or fold it" style="left:${left}%;top:${top}%;transform:translate(-50%, ${below ? "18%" : "-112%"})">
+      <span class="lens-mark">${esc(it.mark)}${it.engraving ? `<span class="lens-eng">“${esc(it.engraving)}”</span>` : ""}</span></div>`;
+  }
+
+  function renderStage(it) {
+    const stage = $("stage");
+    if (!it) {
+      if (lastStageKey !== "hint") { stage.innerHTML = `<div class="stage-hint">Pick something from<br>your stash below ↓</div>`; lastStageKey = "hint"; }
+      stage.classList.remove("marked");
+      return;
+    }
+    const key = `${it.id}:${Object.keys(it.found).sort().join(",")}:${it.lensMini ? 1 : 0}`;
+    if (key !== lastStageKey) {
+      const isNew = !lastStageKey.startsWith(it.id + ":");
+      lastStageKey = key;
+      stage.innerHTML = Art.drawItem(it) + (it.found.loupe ? lensHTML(it) : "");
+      const lens = $("lens");
+      if (lens) lens.onclick = () => { it.lensMini = !it.lensMini; it.lensPinned = !it.lensMini; renderStage(it); };
+      if (isNew) { stage.classList.remove("drop"); void stage.offsetWidth; stage.classList.add("drop"); }
+    }
+    stage.classList.toggle("marked", !!it.found.loupe);
+  }
+
+  function setClock() {
+    const f = S.customer ? S.cust / PER_DAY : S.evening ? 1.1 : S.cust / PER_DAY;
+    const t = Art.setTime($("backdrop").querySelector("svg"), f, S.paper ? S.paper.weather : "sunny");
+    if (t) $("clockLabel").textContent = `🕰 ${t}`;
+    $("scene").style.setProperty("--dim", f > 0.8 ? Math.min(0.5, (f - 0.8) * 1.2).toFixed(2) : 0);
   }
 
   // ================= rendering =================
@@ -705,18 +641,23 @@
     $("cust").textContent = `${Math.min(S.cust + 1, PER_DAY)}/${PER_DAY}`;
     $("cash").textContent = money(S.cash);
     $("rent").textContent = money(RENT[S.day - 1]);
+    const reg = document.getElementById("reg-amt");
+    if (reg) reg.textContent = money(S.cash);
   }
 
   function renderStash() {
     const c = S.customer;
     const buyerMode = c && c.kind === "buyer";
     $("stashCount").textContent = `${S.stash.length}/${stashCap()}${buyerMode ? " · click an item to show the buyer" : ""}`;
-    if (!S.stash.length) { $("inv").innerHTML = `<span class="muted">Nothing yet. Buy items, then sell them to buyers or at the evening auction.</span>`; return; }
+    if (!S.stash.length) { $("inv").innerHTML = `<span class="empty">Your shelf is empty. Buy items, then sell them to buyers or at the evening auction.</span>`; return; }
     $("inv").innerHTML = S.stash.map((it) => {
       const flags = knownFlags(it);
       const sel = buyerMode && c.selected === it.id ? " selected" : "";
       const wanted = buyerMode && (!c.want || c.want === it.catKey) ? " wanted" : "";
-      return `<button class="chip${sel}${wanted}" data-id="${it.id}" ${buyerMode && !S.busy ? "" : "disabled"}>${it.cat.icon} ${esc(it.cat.label)} <small>${esc(it.claimedEra.name)}</small> · paid <b>${money(it.paid)}</b>${flags.length ? `<br><small>${flags.join(" ")}</small>` : ""}</button>`;
+      return `<button class="chip${sel}${wanted}" data-id="${it.id}" title="${esc(it.cat.label)}, ${esc(it.claimedEra.name)}" ${buyerMode && !S.busy ? "" : "disabled"}>
+        <span class="thumb">${Art.drawItem(it, { thumb: true })}</span>
+        <span class="ptag">${money(it.paid)}</span>
+        <span class="flags">${flags.join(" ")}</span></button>`;
     }).join("");
     $("inv").querySelectorAll(".chip").forEach((b) => (b.onclick = () => selectForBuyer(Number(b.dataset.id))));
   }
@@ -724,10 +665,10 @@
   function renderTools() {
     const c = S.customer;
     const seller = c && c.kind === "seller";
-    $("timePips").textContent = seller ? "●".repeat(Math.max(0, c.time)) + "○".repeat(Math.max(0, maxTime() - c.time)) : "";
+    $("timePips").innerHTML = seller ? Array.from({ length: maxTime() }, (_, i) => `<i class="${i < c.time ? "" : "spent"}"></i>`).join("") : "";
     $("toolList").innerHTML = Object.entries(TOOLS).map(([id, t]) => {
       const st = toolState(id);
-      return `<button class="tool${S.tools[id] ? "" : " locked"}" data-tool="${id}" ${st.ok && !S.busy ? "" : "disabled"}><span>${t.icon}</span>${t.name}<small>${esc(st.why)}</small></button>`;
+      return `<button class="tool${S.tools[id] ? "" : " locked"}${st.done ? " done" : ""}" data-tool="${id}" ${st.ok && !S.busy ? "" : "disabled"}><span class="medal"><span>${t.icon}</span></span><b>${t.name}</b><small>${esc(st.why)}</small></button>`;
     }).join("");
     $("toolList").querySelectorAll("[data-tool]").forEach((b) => (b.onclick = () => useTool(b.dataset.tool)));
   }
@@ -741,26 +682,31 @@
     $("quick").querySelectorAll("button").forEach((b) => (b.onclick = () => { $("offer").value = b.dataset.v; }));
   }
 
+  function setAsk(text) {
+    const el = $("ask");
+    if (el.textContent !== text) {
+      el.textContent = text;
+      const tag = $("tag"); tag.classList.remove("swing"); void tag.offsetWidth; tag.classList.add("swing");
+    }
+  }
+
   function render() {
     renderTop();
     const c = S.customer;
     if (c) {
-      $("avatar").textContent = c.face;
+      renderPerson();
       $("sellerName").textContent = c.name;
-      $("patience").textContent = c.patience > 0 ? "😊".repeat(c.patience) : "😤";
-      const stage = $("stage");
+      $("patience").textContent = c.patience > 0 ? "♥".repeat(c.patience) + "♡".repeat(Math.max(0, c.maxPatience - c.patience)) : "💢";
       if (c.kind === "seller") {
         const it = c.item;
         $("sellerType").textContent = c.T.label;
         $("askLabel").textContent = "Asking";
-        $("ask").textContent = money(c.ask);
+        setAsk(money(c.ask));
         $("itemTitle").textContent = `${it.cat.icon} ${it.cat.label} · ${it.claimedEra.name}`;
-        stage.innerHTML = drawItem(it);
-        stage.classList.toggle("uv", S.uvOn);
-        stage.classList.toggle("marked", !!it.found.loupe);
-        $("uvView").classList.remove("hidden");
+        renderStage(it);
+        $("scene").classList.toggle("uv", S.uvOn);
         $("uvView").disabled = !it.found.uv;
-        $("uvView").textContent = S.uvOn ? "Turn UV view off" : "Turn UV view on";
+        $("uvView").textContent = S.uvOn ? "UV off" : "UV view";
         const notes = itemNotes(it);
         if (S.stash.length >= stashCap()) notes.unshift({ cls: "bad", html: `📦 <b>Your stash is full</b> (${stashCap()} items). Sell to a buyer, auction tonight, or buy a display cabinet.` });
         renderNotes(notes);
@@ -773,24 +719,22 @@
         $("sellerType").textContent = c.want ? `Buyer · wants a ${CATS[c.want].label.toLowerCase()}` : "Buyer · anything nice";
         $("askLabel").textContent = "Their offer";
         const it = S.stash.find((i) => i.id === c.selected);
-        stage.classList.remove("uv", "marked");
-        $("uvView").classList.add("hidden");
+        $("scene").classList.remove("uv");
+        $("uvView").disabled = true;
         $("offerLabel").textContent = "Your price";
         $("bOffer").textContent = "Name my price";
         $("bAccept").textContent = "Take their offer";
         $("bPass").textContent = "Not today";
+        renderStage(it);
         if (it) {
           const q = buyerQuote(c, it);
-          $("ask").textContent = q.max ? money(q.offer) : "—";
-          $("itemTitle").textContent = `Showing: ${it.cat.icon} ${it.cat.label} · ${it.claimedEra.name}`;
-          stage.innerHTML = drawItem(it);
-          stage.classList.toggle("marked", !!it.found.loupe);
+          setAsk(q.max ? money(q.offer) : "—");
+          $("itemTitle").textContent = `${it.cat.icon} ${it.cat.label} · ${it.claimedEra.name}`;
           renderNotes([{ cls: "", html: `You paid <b>${money(it.paid)}</b> for this.` }, ...itemNotes(it, { forSale: true })]);
           setQuick(q.max ? [["+20%", round10(q.offer * 1.2)], ["+40%", round10(q.offer * 1.4)], ["+70%", round10(q.offer * 1.7)]] : []);
         } else {
-          $("ask").textContent = "—";
-          $("itemTitle").textContent = "Pick something from your stash to show";
-          stage.innerHTML = `<div class="stage-hint">👇 Click an item in your stash</div>`;
+          setAsk("—");
+          $("itemTitle").textContent = "Show them something";
           renderNotes([{ cls: "", html: "Buyers pay based on an item's <b>real</b> value and today's market. Some will spot a fake." }]);
           setQuick([]);
         }
@@ -818,8 +762,12 @@
   }
 
   function say(text, shake) {
-    $("speech").textContent = text;
-    if (shake) { const el = $("speech"); el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
+    const b = $("speech");
+    b.textContent = text;
+    b.classList.remove("pop", "shake", "hide"); void b.offsetWidth;
+    b.classList.add(shake ? "shake" : "pop");
+    const p = $("person");
+    p.classList.remove("talking"); void p.offsetWidth; p.classList.add("talking");
   }
 
   let toastT;
@@ -827,6 +775,29 @@
     const t = $("toast"); t.textContent = msg; t.classList.remove("hidden");
     clearTimeout(toastT); toastT = setTimeout(() => t.classList.add("hidden"), 2600);
   }
+
+  function flyCoins(fromEl, toEl, n = 8) {
+    if (!fromEl || !toEl) return;
+    const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
+    if (!a.width || !b.width) return;
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement("div");
+      c.className = "coin";
+      const sx = a.left + a.width / 2 + rand(-30, 30), sy = a.top + a.height / 2 + rand(-20, 20);
+      c.style.left = sx + "px"; c.style.top = sy + "px";
+      $("fxLayer").appendChild(c);
+      setTimeout(() => {
+        c.style.transform = `translate(${b.left + b.width / 2 - sx}px, ${b.top + b.height / 2 - sy}px) scale(.6)`;
+        c.style.opacity = "0.2";
+      }, 20 + i * 45);
+      setTimeout(() => c.remove(), 1000 + i * 45);
+    }
+    setTimeout(() => {
+      const plaque = $("cash").parentElement; plaque.classList.remove("bump"); void plaque.offsetWidth; plaque.classList.add("bump");
+      const reg = $("register"); reg.classList.remove("ding"); void reg.offsetWidth; reg.classList.add("ding");
+    }, 700);
+  }
+  const moneyTarget = () => { const r = $("register"); return r.offsetParent ? r : $("cash").parentElement; };
 
   // ================= flow =================
   function nextCustomer() {
@@ -836,13 +807,16 @@
     const firstEver = S.day === 1 && S.cust === 0;
     S.customer = !firstEver && S.stash.length && chance(0.38) ? makeBuyer() : makeSeller();
     const c = S.customer;
+    lastStageKey = "";
     if (c.kind === "seller") $("offer").value = round10(c.ask * 0.6);
     else $("offer").value = "";
+    setClock();
     render();
+    personEnter();
     say(c.speech);
     if (c.kind === "buyer") {
       const match = S.stash.find((i) => !c.want || i.catKey === c.want);
-      if (match) selectForBuyer(match.id);
+      if (match) setTimeout(() => { if (S.customer === c && !c.selected) selectForBuyer(match.id); }, 1400);
       else leave(c.speech + " …Nothing? Well, I'll check back another day.");
     }
   }
@@ -852,7 +826,8 @@
     render();
     if (msg) say(msg);
     S.cust++;
-    setTimeout(nextCustomer, 1500);
+    setTimeout(() => { $("person").classList.add("leaving"); $("speech").classList.add("hide"); }, 1100);
+    setTimeout(nextCustomer, 1800);
   }
 
   // ----- seller deals -----
@@ -862,9 +837,12 @@
     if (S.stash.length >= stashCap()) { toast(`Your stash is full (${stashCap()} items). Sell something first, or buy a display cabinet.`); sfx.bad(); return; }
     S.cash -= price;
     c.item.paid = price;
+    c.item.lensMini = true;
     S.stash.push(c.item);
     S.stats.bought++;
     sfx.coin();
+    flyCoins(moneyTarget(), $("person"), 7);
+    flashMood(c, "delighted", 3000);
     leave(pick(["Pleasure doing business!", "Deal. Take good care of it.", "Sold! Thank you kindly.", "Done. Cash is cash."]));
   }
 
@@ -873,26 +851,28 @@
     if (offer > S.cash) { toast("You don't have that much cash."); sfx.bad(); return; }
     if (offer >= c.ask) return buy(c.ask);
     if (offer >= c.min) return buy(offer);
+    let line, shake = false;
     if (offer <= c.lastOffer) {
       c.patience -= 1;
-      say("You already offered that. Are you even listening?", true);
+      line = "You already offered that. Are you even listening?"; shake = true;
     } else {
       const insult = offer < c.min * 0.5;
       c.patience -= insult ? 2 : 1;
       const newAsk = round10(Math.max(c.min, c.ask - (c.ask - offer) * rand(0.25, 0.45)));
       if (c.patience > 0) {
-        say(insult
+        line = insult
           ? pick([`${money(offer)}?! That's insulting. ${money(newAsk)}, and that's generous.`, `Ha! No. I could do ${money(newAsk)}.`])
-          : pick([`Hmm… meet me at ${money(newAsk)}?`, `I can't go that low. How about ${money(newAsk)}?`, `Tempting, but ${money(newAsk)}.`]), insult);
+          : pick([`Hmm… meet me at ${money(newAsk)}?`, `I can't go that low. How about ${money(newAsk)}?`, `Tempting, but ${money(newAsk)}.`]);
+        shake = insult;
         c.ask = newAsk;
+        if (insult) flashMood(c, "shocked");
       }
       c.lastOffer = offer;
     }
     sfx.bad();
     if (c.patience <= 0) return leave(pick(["Forget it. I'll take it somewhere else.", "You're wasting my time. Goodbye!", "Unbelievable. I'm leaving."]));
-    const keep = $("speech").textContent;
     render();
-    $("speech").textContent = keep;
+    say(line, shake);
   }
 
   // ----- buyer deals -----
@@ -911,6 +891,7 @@
       sfx.bad();
       if (c.patience <= 0) return leave("A fake? You're trying to sell me a FAKE? I'm telling my friends about this shop!");
       render();
+      flashMood(c, "angry", 2000);
       say(pick(["Hold on, this is a fake. Nice try. Show me something real.", "This mark is wrong. It's a forgery! What else have you got?"]), true);
       return;
     }
@@ -922,6 +903,8 @@
     S.cash += price;
     S.stats.sold++;
     sfx.coin();
+    flyCoins($("person"), moneyTarget(), 10);
+    flashMood(S.customer, "delighted", 3000);
     const p = price - it.paid;
     toast(`Sold for ${money(price)} (${p >= 0 ? "+" : ""}${money(p)} profit)`);
     leave(pick(["Wonderful, I'll take it!", "A pleasure. I'll be back!", "Sold. My collection grows!"]));
@@ -939,6 +922,7 @@
     sfx.bad();
     if (c.patience <= 0) return leave(pick(["Too rich for me. Good day.", "You're dreaming. I'm off."]));
     q.offer = round10(Math.min(q.max, q.offer + (q.max - q.offer) * rand(0.35, 0.6)));
+    if (greedy) flashMood(c, "shocked");
     render();
     say(greedy ? `${money(price)}?! Don't be absurd. ${money(q.offer)}.` : pick([`Too steep. I'll go to ${money(q.offer)}.`, `How about ${money(q.offer)}?`, `Meet me at ${money(q.offer)}?`]), greedy);
   }
@@ -950,6 +934,17 @@
   function endDay() {
     S.busy = true;
     S.customer = null;
+    S.evening = true;
+    S.uvOn = false;
+    $("scene").classList.remove("uv");
+    $("person").classList.add("leaving");
+    $("speech").classList.add("hide");
+    $("stage").innerHTML = ""; lastStageKey = "";
+    $("itemTitle").textContent = "Closed for the evening";
+    $("sellerName").textContent = "Shop closed"; $("sellerType").textContent = "See you tomorrow"; $("patience").textContent = "";
+    $("ask").textContent = "—";
+    $("uvView").disabled = true;
+    setClock();
     render();
     const stolen = S.stash.filter((i) => i.stolen);
     if (stolen.length) {
@@ -959,7 +954,7 @@
       sfx.bad();
       showModal(`<h2>🚓 A detective drops by</h2>
         <p>“Evening. We've traced stolen goods to this shop.”</p>
-        ${stolen.map((i) => `<div class="row"><span>${i.cat.icon} ${esc(i.cat.label)} engraved “${esc(i.engraving)}”</span><span class="neg">confiscated (you paid ${money(i.paid)})</span></div>`).join("")}
+        ${stolen.map((i) => `<div class="lot"><span class="thumb">${Art.drawItem(i, { thumb: true })}</span><span>${esc(i.cat.label)} engraved “${esc(i.engraving)}”</span><span class="neg">confiscated<br><small>you paid ${money(i.paid)}</small></span></div>`).join("")}
         <div class="row"><span>Fine</span><span class="neg">-${money(fine)}</span></div>
         <div class="btnrow"><button class="primary" id="mGo">Ugh. Fine.</button></div>`);
       $("mGo").onclick = chooseAuction;
@@ -969,7 +964,7 @@
   function chooseAuction() {
     const last = S.day >= DAYS;
     if (!S.stash.length) return runAuction([]);
-    showModal(`<h2>🔨 Evening auction</h2>
+    showModal(`<h2><span class="gavel">🔨</span> Evening auction</h2>
       <p class="muted">${last ? "Final night: everything goes under the hammer." : `Choose what to send to auction. The house keeps ${AUCTION_FEE * 100}%. Anything you hold back stays in your stash for tomorrow's buyers.`}</p>
       ${S.stash.map((it) => {
         const m = market(it.catKey);
@@ -997,32 +992,34 @@
       if (it.repro && !it.fake) tags.push(`Reproduction from the ${it.trueEra.name}`);
       if (it.restored && !it.fake) tags.push("Restored, so bidders discounted it");
       if (it.treasure && it.found.xray) tags.push(`<span class="pos">Includes ${esc(it.treasure.name)}</span>`);
-      if (it.treasure && !it.found.xray) tags.push(`<span class="muted">The winning bidder found ${esc(it.treasure.name)} inside. Too bad!</span>`);
+      if (it.treasure && !it.found.xray) tags.push(`The winning bidder found ${esc(it.treasure.name)} inside. Too bad!`);
       if (!it.fake && p > it.paid * 1.5 && p > 300) tags.push(`<span class="pos">A real find!</span>`);
-      return `<div class="row"><div>${it.cat.icon} ${esc(it.cat.label)}: <b>${esc(it.maker.name)}</b>, ${it.trueEra.name}, ${grade(it.cond)}${tags.length ? `<br><small>${tags.join(" · ")}</small>` : ""}</div><div style="text-align:right;white-space:nowrap">paid ${money(it.paid)}<br>net <b>${money(net)}</b> <span class="${p >= 0 ? "pos" : "neg"}">${p >= 0 ? "+" : ""}${money(p)}</span></div></div>`;
+      return `<div class="lot reveal"><span class="thumb">${Art.drawItem(it, { thumb: true })}</span><div><b>${esc(it.maker.name)}</b> ${esc(it.cat.label.toLowerCase())}<br><small>${it.trueEra.name} · ${grade(it.cond)}</small>${tags.length ? `<br><small>${tags.join(" · ")}</small>` : ""}</div><div style="text-align:right;white-space:nowrap">paid ${money(it.paid)}<br>net <b>${money(net)}</b><br><span class="${p >= 0 ? "pos" : "neg"}">${p >= 0 ? "+" : ""}${money(p)}</span></div></div>`;
     });
     S.stash = S.stash.filter((i) => !lots.includes(i));
     const rent = RENT[S.day - 1];
-    const header = `<h2>🔨 Evening auction: Day ${S.day}</h2>`;
+    const header = `<h2><span class="gavel" id="gavel">🔨</span> Evening auction: Day ${S.day}</h2>`;
     let i = 0;
     const step = () => {
       if (i < rows.length) {
-        sfx.gavel();
         i++;
-        showModal(header + rows.slice(0, i).join("") + `<div class="btnrow"><button class="primary" id="mNext">${i < rows.length ? "Next lot" : "Settle up"}</button></div>`);
+        showModal(header + rows.slice(0, i).map((r, k) => (k < i - 1 ? r.replace(" reveal", "") : r)).join("") + `<div class="btnrow"><button class="primary" id="mNext">${i < rows.length ? "Next lot" : "Settle up"}</button></div>`);
         $("modalCard").scrollTop = 1e6;
+        $("gavel").classList.add("strike");
+        sfx.gavel();
         $("mNext").onclick = step;
         return;
       }
       S.cash += total;
       if (total > 0) sfx.coin();
       const after = S.cash - rent;
-      const summary = `${header}${rows.length ? rows.join("") : "<p class='muted'>Nothing went to auction tonight.</p>"}
+      const summary = `${header}${rows.length ? rows.map((r) => r.replace(" reveal", "")).join("") : "<p class='muted'>Nothing went to auction tonight.</p>"}
         <div class="row"><span>Auction proceeds (after fees)</span><span class="pos">+${money(total)}</span></div>
         <div class="row"><span>Rent</span><span class="neg">-${money(rent)}</span></div>
         <div class="row"><span><b>Cash</b></span><span><b>${money(after)}</b></span></div>
         ${S.stash.length ? `<p class="muted">You kept ${S.stash.length} item(s) in your stash.</p>` : ""}`;
       S.cash = after;
+      renderTop();
       if (after < 0) return gameOver(false, summary);
       if (S.day >= DAYS) return gameOver(true, summary);
       showModal(summary + `<div class="btnrow"><button class="primary" id="mShop">Visit the supplier</button></div>`);
@@ -1033,7 +1030,7 @@
 
   function shop(tab) {
     const row = (name, desc, cost, owned, key, lockedWhy) => `<div class="upg"><b>${name}</b>
-      <button ${owned || S.cash < cost || lockedWhy ? "disabled" : ""} data-k="${key}">${owned ? "Owned" : lockedWhy || money(cost)}</button>
+      <button ${owned || S.cash < cost || lockedWhy ? "disabled" : ""} class="${!owned && !lockedWhy && S.cash >= cost ? "primary" : ""}" data-k="${key}">${owned ? "Owned ✓" : lockedWhy || money(cost)}</button>
       <div class="desc">${desc}</div></div>`;
     let body = "";
     if (tab === "tools") {
@@ -1046,10 +1043,10 @@
     } else {
       body = UPGRADES.map((u) => row(u.name, u.desc, u.cost, has(u.id), `up:${u.id}`, u.needs && !has(u.needs) ? "Locked" : "")).join("");
     }
-    showModal(`<h2>🧰 Supplier</h2><p class="muted">Cash: <b>${money(S.cash)}</b> · Tomorrow's rent: <b>${money(RENT[S.day])}</b></p>
+    showModal(`<h2>🧰 The Supplier</h2><p class="muted">Cash: <b>${money(S.cash)}</b> · Tomorrow's rent: <b>${money(RENT[S.day])}</b></p>
       <div class="tabs">${[["tools", "Tools"], ["guides", "Guides"], ["upgrades", "Upgrades"]].map(([k, l]) => `<button class="small ${k === tab ? "active" : ""}" data-tab="${k}">${l}</button>`).join("")}</div>
       ${body}
-      <div class="btnrow"><button class="primary" id="mDay">Sleep. On to day ${S.day + 1}</button></div>`);
+      <div class="btnrow"><button class="primary" id="mDay">Sleep. On to day ${S.day + 1} →</button></div>`);
     $("modalCard").querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => shop(b.dataset.tab)));
     $("modalCard").querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => {
       const [kind, id] = b.dataset.k.split(":");
@@ -1061,6 +1058,7 @@
       else S.upgrades[id] = true;
       sfx.coin();
       renderTop();
+      renderTools();
       shop(tab);
     }));
     $("mDay").onclick = () => { hideModal(); startDay(S.day + 1); };
@@ -1069,7 +1067,10 @@
   function startDay(day) {
     S.day = day;
     S.cust = 0;
+    S.evening = false;
     S.paper = makePaper();
+    $("backdrop").innerHTML = Art.drawBackdrop();
+    setClock();
     renderTop();
     renderStash();
     showPaper(nextCustomer);
@@ -1093,7 +1094,7 @@
 
   function intro() {
     const best = store.get("appraiser.best", 0);
-    showModal(`<h2>🔍 Appraiser's Desk</h2>
+    showModal(`<h2>◈ Appraiser's Desk</h2>
       <p>You've just opened a tiny antiques counter with ${money(800)}, a loupe and a dog-eared catalog. Survive ${DAYS} days of rising rent.</p>
       <ul class="howto">
         <li><b>Inspect</b> what sellers bring. Each tool use costs one action. You start with the 🔎 loupe and 📖 catalog. The 🔦 UV lamp, 🧪 acid kit, ⏳ dating kit and 🦴 X-ray are sold at the supplier.</li>
@@ -1109,9 +1110,18 @@
 
   function start() {
     newGame();
+    $("backdrop").innerHTML = Art.drawBackdrop();
+    $("counter").innerHTML = Art.drawCounter();
+    $("register").innerHTML = Art.drawRegister();
+    $("person").innerHTML = "";
+    $("person").classList.add("out");
+    $("speech").textContent = "Welcome! The shop opens soon…";
+    $("stage").innerHTML = "";
+    lastPersonKey = ""; lastStageKey = "";
     renderTop();
     renderStash();
     renderTools();
+    renderNotes([{ cls: "", html: "Notes about each item you inspect will appear here." }]);
     intro();
   }
 
@@ -1138,6 +1148,9 @@
     leave(S.customer.kind === "seller" ? pick(["Suit yourself.", "Your loss!", "Fine, fine. Good day."]) : pick(["Maybe next time, then.", "Shame. Good day!"]));
   };
   $("paperBtn").onclick = () => { if (S.paper && $("modal").classList.contains("hidden")) showPaper(null); };
+  const syncSound = () => { $("soundBtn").textContent = muted ? "🔇" : "🔊"; };
+  $("soundBtn").onclick = () => { muted = !muted; store.set("appraiser.muted", muted); syncSound(); };
+  syncSound();
 
   start();
 })();
