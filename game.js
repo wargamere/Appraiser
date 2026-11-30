@@ -34,6 +34,42 @@
       o.start(); o.stop(actx.currentTime + dur);
     } catch { /* no audio */ }
   }
+  // A soft music-box tune, generated on the fly.
+  const music = { on: store.get("appraiser.music", true), timer: null, bar: 0, gain: null };
+  const NOTES = { C4: 261.63, D4: 293.66, E4: 329.63, G4: 392, A4: 440, C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880, C6: 1046.5 };
+  const PROG = [["C4", "E5", "G5", "C6"], ["A4", "C5", "E5", "A5"], ["D4", "D5", "A5", "C6"], ["G4", "D5", "G5", "A5"]];
+  function chime(f, t, dur, vol) {
+    const o1 = actx.createOscillator(), o2 = actx.createOscillator(), g = actx.createGain();
+    o1.type = "sine"; o2.type = "sine"; o1.frequency.value = f; o2.frequency.value = f * 2.01;
+    const g2 = actx.createGain(); g2.gain.value = 0.25;
+    o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(music.gain);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o1.start(t); o2.start(t); o1.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
+  }
+  function musicBar() {
+    if (!music.on || muted || !actx) return;
+    const t0 = actx.currentTime + 0.05, chord = PROG[music.bar % PROG.length];
+    const pattern = [1, 2, 3, 2, 1, 3, 2, 3];
+    chime(NOTES[chord[0]] / 2, t0, 3.6, 0.05);
+    pattern.forEach((k, i) => { if (Math.random() < 0.9) chime(NOTES[chord[k]], t0 + i * 0.5, 1.4, 0.03 + Math.random() * 0.015); });
+    music.bar++;
+  }
+  function startMusic() {
+    if (!music.on || muted) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === "suspended") actx.resume();
+      if (!music.gain) {
+        music.gain = actx.createGain(); music.gain.gain.value = 0.8;
+        const delay = actx.createDelay(); delay.delayTime.value = 0.33;
+        const fb = actx.createGain(); fb.gain.value = 0.28;
+        music.gain.connect(actx.destination); music.gain.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(actx.destination);
+      }
+      if (!music.timer) { musicBar(); music.timer = setInterval(musicBar, 4000); }
+    } catch { /* no audio */ }
+  }
+  function stopMusic() { clearInterval(music.timer); music.timer = null; }
+
   const sfx = {
     coin: () => { beep(880, 0.07, "triangle"); setTimeout(() => beep(1320, 0.12, "triangle"), 70); },
     bad: () => beep(180, 0.2, "sawtooth", 0.04),
@@ -256,6 +292,8 @@
 
   const RENT = [150, 250, 350, 480, 620, 780, 950, 1150, 1400, 1700];
   const DAYS = RENT.length;
+  const rentFor = (day) => (day <= DAYS ? RENT[day - 1] : round10(RENT[DAYS - 1] * Math.pow(1.15, day - DAYS)));
+  const dayLabel = () => (S.endless ? `${S.day} ∞` : `${S.day}/${DAYS}`);
   const PER_DAY_BASE = 6;
   const AUCTION_FEE = 0.1;
   const STOLEN_FINE = 200;
@@ -312,6 +350,41 @@
   }
   const market = (catKey) => (S.paper && S.paper.market[catKey]) || 1;
 
+  // ================= collector's ledger (kept across games) =================
+  const ledger = () => store.get("appraiser.ledger", {});
+  function recordFind(it) {
+    if (!it || it.fake) return;
+    const L = ledger(), k = `${it.catKey}:${it.makerIndex}`;
+    if (L[k]) return;
+    L[k] = true; store.set("appraiser.ledger", L);
+    setTimeout(() => toast(`📜 New in your ledger: ${it.maker.name} ${it.cat.label.toLowerCase()}`, 3000), 400);
+  }
+  function ledgerHTML() {
+    const L = ledger();
+    const total = Object.values(CATS).reduce((a, c) => a + c.makers.length, 0);
+    const have = Object.keys(L).length;
+    return `<div class="ledger"><div class="ledger-head"><b>📜 Collector's ledger</b><span>${have}/${total} makers owned</span></div>
+      <div class="ledger-grid">${Object.entries(CATS).map(([k, c]) => `<div class="lg-cat" title="${esc(c.label)}"><span>${c.icon}</span>${c.makers.map((m, i) => `<i class="${L[`${k}:${i}`] ? "on" : ""}" title="${esc(m.name)}"></i>`).join("")}</div>`).join("")}</div></div>`;
+  }
+
+  // ================= daily events =================
+  const CELEBS = ["Sir Barnaby Vale", "Odette Lumière", "Rex Mortimer", "Duchess Amelia Thorn"];
+  function makeEvent() {
+    if (S.day < 2 || !chance(0.55)) return null;
+    const cats = availableCats(S.day);
+    const list = [
+      { id: "estate", title: "Estate sale in town", text: "A big old estate is being cleared out. Expect plenty of attic clearers who don't know what they've got.", mod: { clueless: 2.4 } },
+      { id: "forgers", title: "Forgery ring at large", text: "Police warn that a gang is passing off fakes around town. Check every mark twice today.", mod: { fake: 1.8 } },
+      { id: "convention", title: "Collectors' convention", text: "Collectors are in town for the convention. More buyers will visit today, and they're paying 15% more.", mod: { buyer: 0.6, buyerPay: 1.15 } },
+      { id: "slump", title: "Auction slump", text: "Bidders are nervous this week. Tonight's auction pays 15% less, so sell to buyers if you can.", mod: { auction: 0.85 } },
+      { id: "fever", title: "Auction fever", text: "A bidding war is expected tonight. The auction pays 20% more.", mod: { auction: 1.2 } },
+    ];
+    const ck = pick(cats), who = pick(CELEBS);
+    list.push({ id: "celeb", title: `${who} is in town`, text: `${who} collects ${plural(CATS[ck].label.toLowerCase())} and will pay double for a genuine one. Watch for them at the counter!`, mod: { celeb: ck, celebName: who } });
+    return pick(list);
+  }
+  const evMod = (k, d) => (S.paper && S.paper.event && S.paper.event.mod[k] != null ? S.paper.event.mod[k] : d);
+
   // ================= newspaper =================
   function makePaper() {
     const cats = availableCats(S.day);
@@ -329,7 +402,7 @@
     }
     const r = Math.random();
     const weather = r < 0.4 ? "sunny" : r < 0.7 ? "cloudy" : r < 0.9 || S.day < 5 ? "rain" : "snow";
-    return { market: m, stolen, newCats, tip: pick(TIPS), weather };
+    return { market: m, stolen, newCats, tip: pick(TIPS), weather, event: makeEvent() };
   }
 
   function showPaper(onClose) {
@@ -347,7 +420,8 @@
       ? `<p class="news-new">🆕 <b>Word is spreading!</b> Owners of <b>${p.newCats.map((k) => plural(CATS[k].label.toLowerCase())).join("</b> and <b>")}</b> will start visiting your shop.${p.newCats.some((k) => !S.guides[guideFor(k)]) ? " A matching guide at the supplier helps you value them." : ""}</p>`
       : "";
     showModal(`<div class="paper"><div class="masthead">The Daily Gavel</div>
-      <div class="dateline"><span>Day ${S.day} of ${DAYS}</span><span>${WEATHER[p.weather]}</span><span>Rent tonight ${money(RENT[S.day - 1])}</span></div>
+      <div class="dateline"><span>${S.endless ? `Day ${S.day} · endless` : `Day ${S.day} of ${DAYS}`}</span><span>${WEATHER[p.weather]}</span><span>Rent tonight ${money(rentFor(S.day))}</span></div>
+      ${p.event ? `<div class="headline"><b>${esc(p.event.title)}</b><p>${esc(p.event.text)}</p></div>` : ""}
       ${arrivals}
       <div class="cols"><div><h4>Market watch</h4>${mk}</div>
       <div><h4>Police blotter</h4>${crime}${p.letters && p.letters.fresh ? `<h4>In the post</h4><p>✉️ <b>${esc(p.letters.fresh.who)}</b> writes: “${esc(p.letters.fresh.text)}. I'll pay ${money(p.letters.fresh.reward)} if it reaches me within ${p.letters.fresh.due - S.day + 1} days.”</p>` : ""}${p.letters && p.letters.expired.length ? `<p class="muted">${p.letters.expired.map((c) => esc(c.who)).join(", ")} gave up waiting.</p>` : ""}<h4>Dealer's tip</h4><p>${esc(p.tip)}</p></div></div></div>
@@ -357,8 +431,9 @@
 
   // ================= customers =================
   function weightedType() {
-    let r = Math.random();
-    for (const [k, t] of Object.entries(TYPES)) { r -= t.w; if (r < 0) return k; }
+    const w = Object.entries(TYPES).map(([k, t]) => [k, t.w * (k === "clueless" ? evMod("clueless", 1) : 1)]);
+    let r = Math.random() * w.reduce((a, [, x]) => a + x, 0);
+    for (const [k, x] of w) { r -= x; if (r < 0) return k; }
     return "heir";
   }
 
@@ -375,7 +450,7 @@
       for (; mi < cat.makers.length - 1; mi++) { r -= w[mi]; if (r < 0) break; }
     }
     const maker = cat.makers[mi];
-    const fake = !opts.genuine && mi <= 1 && chance(T.fake);
+    const fake = !opts.genuine && mi <= 1 && chance(Math.min(0.85, T.fake * evMod("fake", 1)));
     const ci = randi(0, ERAS.length - 1);
     let ti = ci;
     if (!opts.genuine && ci < ERAS.length - 1 && chance(T.repro)) ti = randi(ci + 1, ERAS.length - 1);
@@ -392,6 +467,7 @@
       buyerNotices: chance(0.6),
     };
     it.mark = fake ? forgeMark(maker.mark) : maker.mark;
+    it.variant = randi(0, (Art.VARIANTS[catKey] || 1) - 1);
     it.weight = maker.g * (fake ? (chance(0.5) ? rand(0.72, 0.88) : rand(1.12, 1.25)) : 1 + rand(-0.02, 0.02));
     it.fakeValue = claimedValue(it) * rand(0.02, 0.06);
     it.restorePatches = it.restored ? Array.from({ length: randi(1, 3) }, () => ({ ...innerPoint(), r: rand(12, 22) })) : [];
@@ -439,6 +515,13 @@
   }
 
   function makeBuyer() {
+    const celeb = evMod("celeb", null);
+    if (celeb && !S.paper.celebSeen && S.stash.some((i) => i.catKey === celeb) && chance(0.6)) {
+      S.paper.celebSeen = true;
+      const patience = 4;
+      return { uid: ++uid, kind: "buyer", celeb: true, look: Art.makeLook("buyer"), name: evMod("celebName", "A celebrity"), want: celeb,
+        speech: `Darling, I simply must have a ${CATS[celeb].label.toLowerCase()}. Money is no object… for a genuine one.`, patience, maxPatience: patience, quotes: {}, selected: null };
+    }
     const stashCats = [...new Set(S.stash.map((i) => i.catKey))];
     const r = Math.random();
     let want = null;
@@ -457,7 +540,7 @@
 
   function buyerQuote(c, it) {
     if (c.quotes[it.id]) return c.quotes[it.id];
-    const tongue = (has("tongue") ? 1.08 : 1) * (1 + 0.03 * rankIndex());
+    const tongue = (has("tongue") ? 1.08 : 1) * (1 + 0.03 * rankIndex()) * evMod("buyerPay", 1) * (c.celeb ? 2 : 1);
     const wantBonus = c.want === it.catKey ? 1.1 : 0.95;
     let max;
     if (it.fake && it.buyerNotices) max = 0;
@@ -608,6 +691,7 @@
         used.add(id);
         if (comMatches(com, it)) {
           S.stash = S.stash.filter((i) => i !== it);
+          recordFind(it);
           S.commissions = S.commissions.filter((c) => c !== com);
           S.cash += com.reward;
           addRep(com.rep);
@@ -692,14 +776,14 @@
   const serItem = (it) => { const { cat, maker, claimedEra, trueEra, lGrid, uvGrid, xGrid, ...rest } = it; return { ...rest, ci: ERAS.indexOf(claimedEra), ti: ERAS.indexOf(trueEra) }; };
   const deItem = (d) => { const cat = CATS[d.catKey]; const it = { ...d, cat, maker: cat.makers[d.makerIndex], claimedEra: ERAS[d.ci], trueEra: ERAS[d.ti], id: ++uid }; delete it.ci; delete it.ti; return it; };
   function saveGame() {
-    store.set("appraiser.save", { v: 2, day: S.day, cash: S.cash, tools: S.tools, guides: S.guides, upgrades: S.upgrades, rep: S.rep, stats: S.stats, commissions: S.commissions, stash: S.stash.map(serItem) });
+    store.set("appraiser.save", { v: 2, endless: !!S.endless, day: S.day, cash: S.cash, tools: S.tools, guides: S.guides, upgrades: S.upgrades, rep: S.rep, stats: S.stats, commissions: S.commissions, stash: S.stash.map(serItem) });
   }
   function loadGame() {
     const d = store.get("appraiser.save", null);
     if (!d || d.v !== 2) return false;
     try {
       newGame();
-      Object.assign(S, { day: d.day, cash: d.cash, tools: d.tools, guides: d.guides, upgrades: d.upgrades, rep: d.rep || 0, stats: d.stats, commissions: d.commissions || [] });
+      Object.assign(S, { endless: !!d.endless, day: d.day, cash: d.cash, tools: d.tools, guides: d.guides, upgrades: d.upgrades, rep: d.rep || 0, stats: d.stats, commissions: d.commissions || [] });
       S.stash = (d.stash || []).map(deItem);
       S.commissions.forEach((c) => { uid = Math.max(uid, c.id); });
       return true;
@@ -1193,11 +1277,11 @@
 
   // ================= rendering =================
   function renderTop() {
-    $("day").textContent = `${S.day}/${DAYS}`;
+    $("day").textContent = dayLabel();
     $("cust").textContent = `${Math.min(S.cust + 1, perDay())}/${perDay()}`;
     $("cash").textContent = money(S.cash);
     $("wallet").textContent = money(S.cash);
-    $("rent").textContent = money(RENT[S.day - 1]);
+    $("rent").textContent = money(rentFor(S.day));
     renderRank();
   }
 
@@ -1372,7 +1456,7 @@
     if (ui.tool) setTool(null);
     resetScale();
     const firstEver = S.day === 1 && S.cust === 0;
-    S.customer = !firstEver && S.stash.length && chance(0.38) ? makeBuyer() : makeSeller();
+    S.customer = !firstEver && S.stash.length && chance(evMod("buyer", 0.38)) ? makeBuyer() : makeSeller();
     const c = S.customer;
     lastBenchKey = "";
     c.offerV = null;
@@ -1469,6 +1553,7 @@
     S.stash = S.stash.filter((i) => i !== it);
     S.cash += price;
     S.stats.sold++;
+    recordFind(it);
     sfx.coin();
     addRep(1, "Happy customer");
     flyCoins($("person"), $("cashPlaque"), 10);
@@ -1531,7 +1616,7 @@
   }
 
   function chooseAuction() {
-    const last = S.day >= DAYS;
+    const last = !S.endless && S.day >= DAYS;
     if (!S.stash.length) return runAuction([]);
     showModal(`<h2><span class="gavel">🔨</span> Evening auction</h2>
       <p class="muted">${last ? "Final night: everything goes under the hammer." : `Choose what to send to auction. The house keeps ${AUCTION_FEE * 100}%. Anything you hold back stays in your stash for tomorrow's buyers.`}</p>
@@ -1548,7 +1633,7 @@
   }
 
   function runAuction(lots) {
-    const bonus = has("contacts") ? 1.12 : 1;
+    const bonus = (has("contacts") ? 1.12 : 1) * evMod("auction", 1);
     let total = 0;
     const rows = lots.map((it) => {
       const tv = trueValue(it);
@@ -1566,7 +1651,8 @@
       return `<div class="lot reveal"><span class="thumb">${Art.drawItem(it, { thumb: true })}</span><div><b>${esc(it.maker.name)}</b> ${esc(it.cat.label.toLowerCase())}<br><small>${it.trueEra.name} · ${grade(it.cond)}</small>${tags.length ? `<br><small>${tags.join(" · ")}</small>` : ""}</div><div style="text-align:right;white-space:nowrap">paid ${money(it.paid)}<br>net <b>${money(net)}</b><br><span class="${p >= 0 ? "pos" : "neg"}">${p >= 0 ? "+" : ""}${money(p)}</span></div></div>`;
     });
     S.stash = S.stash.filter((i) => !lots.includes(i));
-    const rent = RENT[S.day - 1];
+    lots.forEach(recordFind);
+    const rent = rentFor(S.day);
     const header = `<h2><span class="gavel" id="gavel">🔨</span> Evening auction: Day ${S.day}</h2>`;
     let i = 0;
     const step = () => {
@@ -1592,7 +1678,7 @@
       S.cash = after;
       renderTop();
       if (after < 0) return gameOver(false, summary);
-      if (S.day >= DAYS) return gameOver(true, summary);
+      if (!S.endless && S.day >= DAYS) return gameOver(true, summary);
       showModal(summary + `<div class="btnrow"><button class="primary" id="mShop">Visit the supplier</button></div>`);
       $("mShop").onclick = () => shop("tools");
     };
@@ -1615,7 +1701,7 @@
     } else {
       body = UPGRADES.map((u) => row(u.name, u.desc, u.cost, has(u.id), `up:${u.id}`, u.needs && !has(u.needs) ? "Locked" : "")).join("");
     }
-    showModal(`<h2>🧰 The Supplier</h2><p class="muted">Cash: <b>${money(S.cash)}</b> · Tomorrow's rent: <b>${money(RENT[S.day])}</b></p>
+    showModal(`<h2>🧰 The Supplier</h2><p class="muted">Cash: <b>${money(S.cash)}</b> · Tomorrow's rent: <b>${money(rentFor(S.day + 1))}</b></p>
       <div class="tabs">${[["tools", "Tools"], ["guides", "Guides"], ["upgrades", "Upgrades"]].map(([k, l]) => `<button class="small ${k === tab ? "active" : ""}" data-tab="${k}">${l}</button>`).join("")}</div>
       ${body}
       <div class="btnrow"><button class="primary" id="mDay">Sleep. On to day ${S.day + 1} →</button></div>`);
@@ -1661,13 +1747,18 @@
     store.set("appraiser.save", null);
     renderTop();
     const owned = Object.keys(S.tools).length - 3 + Object.keys(S.guides).length - 2 + Object.keys(S.upgrades).length;
+    if (S.endless) store.set("appraiser.bestDay", Math.max(store.get("appraiser.bestDay", 0), S.day - 1));
     showModal(summary + (won
       ? `<h2 style="margin-top:16px">🏆 Ten days in the trade</h2><p>You made it through all ${DAYS} days with <b>${money(score)}</b> in the till.</p>`
+      : S.endless
+      ? `<h2 style="margin-top:16px">📦 The endless run is over</h2><p>You kept the shop open until day ${S.day}. Your longest run: ${store.get("appraiser.bestDay", 0)} days.</p>`
       : `<h2 style="margin-top:16px">📦 Shop closed</h2><p>You couldn't make rent on day ${S.day}. The landlord changes the locks.</p>`)
       + `<p>Your shop finished as a <b>${RANKS[rankIndex()].name}</b> (${S.rep}★).</p><p class="muted">Items bought: ${S.stats.bought} · sold to buyers: ${S.stats.sold} · tools, guides and upgrades bought: ${owned}</p>
       <p class="muted">${isBest ? "🎉 New personal best!" : `Personal best: ${money(best)}`}</p>
-      <div class="btnrow"><button class="primary" id="mAgain">Play again</button></div>`);
+      ${ledgerHTML()}
+      <div class="btnrow">${won ? `<button id="mEndless">Keep the shop open (endless)</button>` : ""}<button class="primary" id="mAgain">Play again</button></div>`);
     $("mAgain").onclick = () => { hideModal(); start(); };
+    if (won) $("mEndless").onclick = () => { S.endless = true; toast("Endless mode: the rent keeps rising 15% a day. How long can you last?", 4000); shop("tools"); };
   }
 
   function intro() {
@@ -1683,6 +1774,7 @@
         <li><b>Sell</b> to buyers or at the evening auction, and fill <b>commission letters</b> from collectors. Good business earns reputation, and a better rank brings more and better customers.</li>
       </ul>
       ${best ? `<p class="muted">Personal best: ${money(best)}</p>` : ""}
+      ${Object.keys(ledger()).length ? ledgerHTML() : ""}
       <div class="btnrow">${saved ? `<button id="mNew">New game</button><button class="primary" id="mCont">Continue: day ${saved.day}, ${money(saved.cash)}</button>` : `<button class="primary" id="mStart">Open the shop</button>`}</div>`);
     const begin = () => { hideModal(); if (!store.get("appraiser.tutDone", false)) S.tut = 0; startDay(1); };
     if (saved) {
@@ -1754,8 +1846,13 @@
     leave(S.customer.kind === "seller" ? pick(["Suit yourself.", "Your loss!", "Fine, fine. Good day."]) : pick(["Maybe next time, then.", "Shame. Good day!"]));
   };
   $("paperBtn").onclick = () => { if (S.paper && $("modal").classList.contains("hidden")) showPaper(null); };
-  const syncSound = () => { $("soundBtn").textContent = muted ? "🔇" : "🔊"; };
-  $("soundBtn").onclick = () => { muted = !muted; store.set("appraiser.muted", muted); syncSound(); };
+  const syncSound = () => {
+    $("soundBtn").textContent = muted ? "🔇" : "🔊";
+    $("musicBtn").classList.toggle("off", !music.on || muted);
+  };
+  $("soundBtn").onclick = () => { muted = !muted; store.set("appraiser.muted", muted); if (muted) stopMusic(); else startMusic(); syncSound(); };
+  $("musicBtn").onclick = () => { music.on = !music.on; store.set("appraiser.music", music.on); if (music.on) startMusic(); else stopMusic(); syncSound(); };
+  document.addEventListener("pointerdown", () => { if (music.on && !music.timer) startMusic(); }, { once: true });
   syncSound();
 
   start();
