@@ -57,10 +57,14 @@
   function drawArt(it, I) {
     const p = it.palette, s = it.seed, u = (k) => `url(#${k}${I})`;
     const r = (n) => noise(s, n);
+    const v = it.variant || 0;
     switch (it.catKey) {
       case "watch": {
         const hh = s * 6.28, mm = s * 40;
-        const roman = [["XII", 0], ["III", 90], ["VI", 180], ["IX", 270]].map(([t, a]) => { const rad = (a - 90) * Math.PI / 180; return `<text x="${150 + Math.cos(rad) * 52}" y="${160 + Math.sin(rad) * 52 + 5}" text-anchor="middle" font-family="Georgia,serif" font-size="14" fill="#2a2a2a">${t}</text>`; }).join("");
+        const D = [{ dial: u("dial"), num: "#2a2a2a", tick: "#333", hand: "#1c2b55", labels: ["XII", "III", "VI", "IX"] },
+          { dial: "#17130f", num: "#e3c27a", tick: "#cbb27a", hand: "#ecd9a4", labels: ["12", "3", "6", "9"] },
+          { dial: "#1e3a66", num: "#f2ecdf", tick: "#c9d6ea", hand: "#f2ecdf", labels: ["12", "3", "6", "9"] }][v] || {};
+        const roman = D.labels.map((t, k) => { const rad = (k * 90 - 90) * Math.PI / 180; return `<text x="${150 + Math.cos(rad) * 52}" y="${160 + Math.sin(rad) * 52 + 5}" text-anchor="middle" font-family="Georgia,serif" font-size="14" fill="${D.num}">${t}</text>`; }).join("");
         return `
           <path d="M163 54 q70 -26 104 34 q20 44 -12 92" fill="none" stroke="${u("gm")}" stroke-width="6" stroke-dasharray="7 3" stroke-linecap="round"/>
           <circle cx="150" cy="48" r="15" fill="none" stroke="${u("gm")}" stroke-width="7"/>
@@ -69,14 +73,14 @@
           <circle cx="150" cy="160" r="90" fill="${u("gmr")}"/>
           <circle cx="150" cy="160" r="90" fill="none" stroke="${dk(p.metal[1], 0.35)}" stroke-width="2"/>
           <circle cx="150" cy="160" r="81" fill="none" stroke="${u("gm")}" stroke-width="7"/>
-          <circle cx="150" cy="160" r="73" fill="${u("dial")}"/>
+          <circle cx="150" cy="160" r="73" fill="${D.dial}"/>
           <circle cx="150" cy="160" r="73" fill="none" stroke="#00000030" stroke-width="3"/>
           <circle cx="150" cy="160" r="65" fill="none" stroke="#3a3a3a" stroke-width=".8"/>
-          ${Array.from({ length: 60 }, (_, i) => { const a = (i / 60) * Math.PI * 2, big = i % 5 === 0; return `<line x1="${150 + Math.cos(a) * (big ? 61 : 63)}" y1="${160 + Math.sin(a) * (big ? 61 : 63)}" x2="${150 + Math.cos(a) * 66}" y2="${160 + Math.sin(a) * 66}" stroke="#333" stroke-width="${big ? 2 : 0.7}"/>`; }).join("")}
+          ${Array.from({ length: 60 }, (_, i) => { const a = (i / 60) * Math.PI * 2, big = i % 5 === 0; return `<line x1="${150 + Math.cos(a) * (big ? 61 : 63)}" y1="${160 + Math.sin(a) * (big ? 61 : 63)}" x2="${150 + Math.cos(a) * 66}" y2="${160 + Math.sin(a) * 66}" stroke="${D.tick}" stroke-width="${big ? 2 : 0.7}"/>`; }).join("")}
           ${roman}
-          <circle cx="150" cy="198" r="11" fill="none" stroke="#555" stroke-width=".8"/>
+          <circle cx="150" cy="198" r="11" fill="none" stroke="${D.tick}" stroke-width=".8"/>
           <line x1="150" y1="198" x2="${150 + 9 * Math.cos(s * 90)}" y2="${198 + 9 * Math.sin(s * 90)}" stroke="#7a1f1f" stroke-width="1.2"/>
-          <g stroke="#1c2b55" stroke-linecap="round" fill="none">
+          <g stroke="${D.hand}" stroke-linecap="round" fill="none">
             <line x1="150" y1="160" x2="${150 + 36 * Math.cos(hh)}" y2="${160 + 36 * Math.sin(hh)}" stroke-width="4"/>
             <circle cx="${150 + 28 * Math.cos(hh)}" cy="${160 + 28 * Math.sin(hh)}" r="4" stroke-width="2"/>
             <line x1="150" y1="160" x2="${150 + 55 * Math.cos(mm)}" y2="${160 + 55 * Math.sin(mm)}" stroke-width="2.6"/>
@@ -88,7 +92,34 @@
       }
       case "vase": {
         const body = "M118 48 h64 v12 q-4 12 -8 26 q48 38 44 102 q-4 60 -44 80 h-48 q-40 -20 -44 -80 q-4 -64 44 -102 q-4 -14 -8 -26 z";
-        const flower = (cx, cy, k) => `<g transform="translate(${cx} ${cy}) rotate(${r(k) * 60})">${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-9" rx="5" ry="9" transform="rotate(${a})" fill="${p.glaze[0]}" opacity=".85"/>`).join("")}<circle r="4" fill="${lt(p.glaze[0], 0.6)}"/></g>`;
+        const flower = (cx, cy, k, sc = 1) => `<g transform="translate(${cx} ${cy}) rotate(${r(k) * 60}) scale(${sc})">${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-9" rx="5" ry="9" transform="rotate(${a})" fill="${p.glaze[0]}" opacity=".85"/>`).join("")}<circle r="4" fill="${lt(p.glaze[0], 0.6)}"/></g>`;
+        if (v === 1) {
+          const slim = "M138 48 h24 v40 q2 14 20 34 q30 34 26 84 q-4 40 -34 56 h-48 q-30 -16 -34 -56 q-4 -50 26 -84 q18 -20 20 -34 z";
+          return `
+          <path d="${slim}" fill="${u("gg")}" stroke="${dk(p.glaze[1], 0.35)}" stroke-width="1.5"/>
+          <path d="M98 150 q52 14 104 0 l2 10 q-54 16 -108 0z" fill="${p.glaze[0]}"/>
+          ${flower(126, 196, 1, 0.9)}${flower(174, 196, 2, 0.9)}${flower(150, 182, 3, 0.7)}
+          <path d="M100 232 q50 14 100 0" stroke="${p.glaze[0]}" stroke-width="5" fill="none"/>
+          <path d="M140 96 h20 M140 104 h20" stroke="${p.glaze[0]}" stroke-width="3"/>
+          <path d="${slim}" fill="${u("sh")}"/>
+          <path d="M112 150 q-12 44 4 92" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".5"/>
+          <ellipse cx="150" cy="49" rx="14" ry="4" fill="${dk(p.glaze[1], 0.5)}"/>
+          <path d="M126 262 h48 l-4 6 h-40z" fill="${dk(p.glaze[1], 0.25)}"/>`;
+        }
+        if (v === 2) {
+          const jar = "M110 92 q-38 30 -40 86 q0 54 40 84 h80 q40 -30 40 -84 q-2 -56 -40 -86 z";
+          return `
+          <path d="${jar}" fill="${u("gg")}" stroke="${dk(p.glaze[1], 0.35)}" stroke-width="1.5"/>
+          ${Array.from({ length: 7 }, (_, k) => `<g transform="translate(${92 + r(40 + k) * 116} ${120 + r(50 + k) * 110})">${[0, 72, 144, 216, 288].map((a) => `<circle cx="0" cy="-4.5" r="4" transform="rotate(${a})" fill="${p.glaze[0]}" opacity=".8"/>`).join("")}<circle r="2" fill="${lt(p.glaze[0], 0.7)}"/></g>`).join("")}
+          <path d="M84 120 q66 -20 132 0" stroke="${p.glaze[0]}" stroke-width="6" fill="none"/>
+          <path d="M80 236 q70 20 140 0" stroke="${p.glaze[0]}" stroke-width="6" fill="none"/>
+          <path d="${jar}" fill="${u("sh")}"/>
+          <path d="M94 140 q-14 50 6 98" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none" opacity=".5"/>
+          <path d="M104 94 q46 -54 92 0 z" fill="${u("gg")}" stroke="${dk(p.glaze[1], 0.35)}" stroke-width="1.5"/>
+          <path d="M112 86 q38 -22 76 0" stroke="${p.glaze[0]}" stroke-width="4" fill="none"/>
+          <circle cx="150" cy="50" r="9" fill="${p.glaze[0]}"/><ellipse cx="150" cy="94" rx="46" ry="5" fill="${dk(p.glaze[1], 0.2)}"/>
+          <path d="M126 262 h48 l-4 6 h-40z" fill="${dk(p.glaze[1], 0.25)}"/>`;
+        }
         return `
           <path d="${body}" fill="${u("gg")}" stroke="${dk(p.glaze[1], 0.35)}" stroke-width="1.5"/>
           <path d="M92 142 q58 20 116 0 l2 12 q-60 22 -120 0z" fill="${p.glaze[0]}"/>
@@ -114,6 +145,30 @@
           <rect x="58" y="68" width="184" height="164" fill="#4a3210"/>
           ${[[46, 56], [254, 56], [46, 244], [254, 244]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="${u("gold")}" stroke="#6a4a14" stroke-width="1"/>`).join("")}
           <path d="M120 56 q30 -10 60 0 M120 244 q30 10 60 0" stroke="#fff2b8" stroke-width="2" fill="none" opacity=".6"/>
+          ${v === 1 ? `
+          <rect x="64" y="74" width="172" height="152" fill="#2a1d12"/>
+          <ellipse cx="150" cy="140" rx="90" ry="70" fill="${p.hill}" opacity=".35"/>
+          <path d="M92 226 q6 -54 58 -60 q52 6 58 60z" fill="${p.cover}"/>
+          <path d="M132 170 l18 20 18 -20 -6 -6 -12 12 -12 -12z" fill="#efe6d0"/>
+          <rect x="142" y="150" width="16" height="22" fill="#e2b896"/>
+          <ellipse cx="150" cy="128" rx="24" ry="30" fill="#ecc6a2"/>
+          <path d="M126 124 q2 -36 26 -34 q24 0 24 34 q-6 -20 -24 -22 q-18 4 -26 22z" fill="${dk(p.hill, 0.4)}"/>
+          <circle cx="141" cy="128" r="2.2" fill="#2a1a10"/><circle cx="159" cy="128" r="2.2" fill="#2a1a10"/>
+          <path d="M145 144 q5 3 10 0" stroke="#8a4a3a" stroke-width="1.6" fill="none"/>
+          <ellipse cx="138" cy="118" rx="6" ry="10" fill="#fff" opacity=".12"/>` : v === 2 ? `
+          <rect x="64" y="74" width="172" height="152" fill="${dk(p.sky[1], 0.35)}"/>
+          <path d="M64 74 q50 40 30 152 h-30z" fill="${p.cover}" opacity=".7"/>
+          <rect x="64" y="186" width="172" height="40" fill="#5a3a20"/><rect x="64" y="186" width="172" height="4" fill="#7a5a34"/>
+          <path d="M180 120 h16 v-20 h-16z M176 120 q12 -6 24 0 v62 h-24z" fill="#2f4a3a"/><ellipse cx="184" cy="140" rx="3" ry="16" fill="#fff" opacity=".25"/>
+          <path d="M96 168 q40 30 80 0 z" fill="#d9c9a8"/><path d="M96 168 h80" stroke="#a8977a" stroke-width="2"/>
+          <circle cx="118" cy="160" r="12" fill="#c0392b"/><circle cx="138" cy="156" r="13" fill="#e3a52a"/><circle cx="156" cy="162" r="11" fill="#7a9a3a"/>
+          <ellipse cx="130" cy="150" rx="8" ry="11" fill="#6a2a6a"/><circle cx="114" cy="155" r="3" fill="#fff" opacity=".4"/>
+          <circle cx="210" cy="190" r="9" fill="#c0392b"/>` : v === 3 ? `
+          <rect x="64" y="74" width="172" height="152" fill="${u("sky")}"/>
+          <circle cx="${180 - s * 60}" cy="104" r="12" fill="#fff6d6" opacity=".85"/>
+          <rect x="64" y="160" width="172" height="66" fill="${mix(p.sky[1], "#1f3a4a", 0.6)}"/>
+          ${[170, 182, 196, 210].map((y, k) => `<path d="M64 ${y} ${Array.from({ length: 9 }, () => "q10 -5 20 0").join(" ")}" stroke="#fff" stroke-width="1.4" fill="none" opacity="${0.5 - k * 0.08}"/>`).join("")}
+          <g transform="translate(${100 + s * 50} 160)"><path d="M-26 0 h52 l-8 10 h-36z" fill="#2a1a10"/><path d="M0 0 v-52 M-2 -50 l-22 44 h22z M2 -46 l20 40 h-20z" stroke="#2a1a10" stroke-width="2" fill="#efe6d0"/></g>` : `
           <rect x="64" y="74" width="172" height="152" fill="${u("sky")}"/>
           <circle cx="${100 + s * 100}" cy="${104 + r(4) * 20}" r="15" fill="#fff6d6" opacity=".9"/>
           <g fill="#fff" opacity=".7"><ellipse cx="${90 + r(6) * 40}" cy="96" rx="22" ry="7"/><ellipse cx="${170 + r(7) * 40}" cy="110" rx="26" ry="6"/></g>
@@ -122,12 +177,18 @@
           <rect x="64" y="200" width="172" height="26" fill="${mix(p.sky[0], p.hill, 0.4)}"/>
           <path d="M70 206 h40 M120 212 h50 M180 207 h40 M90 218 h60" stroke="#fff" stroke-width="1.2" opacity=".5"/>
           ${trees}
-          <rect x="${hx}" y="176" width="16" height="12" fill="#e8dcc4"/><path d="M${hx - 3} 177 l11 -9 l11 9z" fill="#8a3a2a"/><rect x="${hx + 6}" y="181" width="4" height="7" fill="#3a2a1a"/>
+          <rect x="${hx}" y="176" width="16" height="12" fill="#e8dcc4"/><path d="M${hx - 3} 177 l11 -9 l11 9z" fill="#8a3a2a"/><rect x="${hx + 6}" y="181" width="4" height="7" fill="#3a2a1a"/>`}
           <rect x="64" y="74" width="172" height="152" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="4"/>
           <path d="M64 74 L236 74 L64 226 Z" fill="#fff" opacity=".07"/>`;
       }
       case "coin": {
-        const legend = pick(["• FIDES • ET • LABOR •", "• REX • ET • IMPERATOR •", "• DEO • GRATIA • REGINA •", "• CONCORDIA • ANNO •"]);
+        const legend = ["• FIDES • ET • LABOR •", "• REX • ET • IMPERATOR •", "• DEO • GRATIA • REGINA •", "• CONCORDIA • ANNO •"][Math.floor(r(77) * 4)];
+        const mc = mix(p.metal[0], p.metal[1], 0.35), md = dk(p.metal[1], 0.3);
+        const emblem = v === 1
+          ? `<path d="M126 118 h48 v34 q0 26 -24 36 q-24 -10 -24 -36z" fill="${md}" transform="translate(2 2)" opacity=".5"/><path d="M126 118 h48 v34 q0 26 -24 36 q-24 -10 -24 -36z" fill="${mc}" stroke="${lt(p.metal[0], 0.5)}" stroke-width="1.5"/><path d="M150 118 v70 M126 148 h48" stroke="${md}" stroke-width="2"/><path d="M130 112 l6 -14 7 10 7 -14 7 14 7 -10 6 14z" fill="${mc}" stroke="${md}" stroke-width="1"/>`
+          : v === 2
+          ? `<path d="M150 112 q-8 6 -6 14 q-30 -14 -44 4 q16 0 30 10 q-14 4 -18 16 q14 -6 24 -2 l-8 30 h44 l-8 -30 q10 -4 24 2 q-4 -12 -18 -16 q14 -10 30 -10 q-14 -18 -44 -4 q2 -8 -6 -14z" fill="${mc}" stroke="${md}" stroke-width="1.2"/><circle cx="147" cy="120" r="1.6" fill="${md}"/>`
+          : "";
         const bust = "M126 186 q-6 -50 18 -76 q24 -16 38 4 q7 11 0 20 l9 11 -11 5 q5 15 -9 24 q-11 9 -15 20z";
         return `
           <circle cx="150" cy="150" r="98" fill="${dk(p.metal[1], 0.2)}"/>
@@ -137,10 +198,10 @@
           <circle cx="150" cy="150" r="81" fill="none" stroke="${dk(p.metal[1], 0.2)}" stroke-width="1" stroke-dasharray="2 3"/>
           <path id="cp${I}" d="M88 150 a62 62 0 0 1 124 0" fill="none"/>
           <text font-family="Georgia,serif" font-size="12.5" letter-spacing="1.5" fill="${dk(p.metal[1], 0.35)}"><textPath href="#cp${I}" startOffset="50%" text-anchor="middle">${legend}</textPath></text>
-          <path d="${bust}" fill="${dk(p.metal[1], 0.3)}" transform="translate(2.5 2.5)" opacity=".6"/>
+          ${emblem || `<path d="${bust}" fill="${dk(p.metal[1], 0.3)}" transform="translate(2.5 2.5)" opacity=".6"/>
           <path d="${bust}" fill="${mix(p.metal[0], p.metal[1], 0.35)}"/>
           <path d="M144 110 q24 -16 38 4" stroke="${lt(p.metal[0], 0.6)}" stroke-width="2" fill="none"/>
-          <path d="M150 118 q10 -8 22 -2 M146 132 q12 -6 22 0" stroke="${dk(p.metal[1], 0.15)}" stroke-width="1.3" fill="none"/>
+          <path d="M150 118 q10 -8 22 -2 M146 132 q12 -6 22 0" stroke="${dk(p.metal[1], 0.15)}" stroke-width="1.3" fill="none"/>`}
           <path d="M122 232 h56" stroke="${dk(p.metal[1], 0.25)}" stroke-width="1.5"/>
           <ellipse cx="112" cy="104" rx="34" ry="14" transform="rotate(-40 112 104)" fill="${u("shine")}" opacity=".45"/>`;
       }
@@ -149,6 +210,25 @@
         const pts = (rad, off = 22.5) => Array.from({ length: 8 }, (_, k) => { const a = ((k * 45 + off) * Math.PI) / 180; return [cx + Math.cos(a) * rad, cy + Math.sin(a) * rad * 0.9]; });
         const o = pts(R), t = pts(rt);
         const facets = o.map((pt, k) => { const n = (k + 1) % 8; return `<path d="M${pt[0]} ${pt[1]} L${o[n][0]} ${o[n][1]} L${t[n][0]} ${t[n][1]} L${t[k][0]} ${t[k][1]}Z" fill="${k % 2 ? lt(p.gem, 0.2) : dk(p.gem, 0.25)}" opacity=".85"/>`; }).join("");
+        const band = `
+          <ellipse cx="150" cy="182" rx="80" ry="64" fill="none" stroke="${dk(p.metal[1], 0.3)}" stroke-width="22"/>
+          <ellipse cx="150" cy="182" rx="80" ry="64" fill="none" stroke="${u("gm")}" stroke-width="18"/>
+          <ellipse cx="150" cy="182" rx="71" ry="55" fill="none" stroke="${dk(p.metal[1], 0.45)}" stroke-width="2"/>
+          <path d="M86 150 a80 64 0 0 1 46 -30" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".55"/>
+          <rect x="130" y="238" width="40" height="5" rx="2" fill="${dk(p.metal[1], 0.2)}" opacity=".6"/>`;
+        if (v === 1) return `${band}
+          <path d="M118 128 l32 -10 32 10 -8 14 h-48z" fill="${u("gm")}"/>
+          ${Array.from({ length: 14 }, (_, k) => { const a = (k / 14) * Math.PI * 2; return `<circle cx="${150 + Math.cos(a) * 30}" cy="${92 + Math.sin(a) * 27}" r="4.2" fill="#f4f8ff" stroke="${u("gm")}" stroke-width="1.2"/>`; }).join("")}
+          <circle cx="150" cy="92" r="21" fill="${u("gem")}" stroke="${u("gm")}" stroke-width="2"/>
+          <circle cx="150" cy="92" r="12" fill="${lt(p.gem, 0.3)}" opacity=".6"/>
+          <g class="twinkle" transform="translate(140 82)"><path d="M0 -10 L2 -2 L10 0 L2 2 L0 10 L-2 2 L-10 0 L-2 -2Z" fill="#fff"/></g>`;
+        if (v === 2) return `${band}
+          <path d="M108 136 q42 -18 84 0 l-6 10 h-72z" fill="${u("gm")}"/>
+          <ellipse cx="150" cy="100" rx="44" ry="34" fill="${dk(p.metal[1], 0.3)}"/>
+          <ellipse cx="150" cy="98" rx="42" ry="32" fill="${u("gmr")}"/>
+          <ellipse cx="150" cy="98" rx="30" ry="22" fill="none" stroke="${dk(p.metal[1], 0.35)}" stroke-width="2"/>
+          <text x="150" y="108" text-anchor="middle" font-family="Georgia,serif" font-size="28" font-style="italic" fill="${dk(p.metal[1], 0.4)}">${"ABCDEHMRSW"[Math.floor(r(9) * 10)]}</text>
+          <ellipse cx="132" cy="84" rx="14" ry="6" fill="#fff" opacity=".35" transform="rotate(-20 132 84)"/>`;
         return `
           <ellipse cx="150" cy="182" rx="80" ry="64" fill="none" stroke="${dk(p.metal[1], 0.3)}" stroke-width="22"/>
           <ellipse cx="150" cy="182" rx="80" ry="64" fill="none" stroke="${u("gm")}" stroke-width="18"/>
@@ -181,8 +261,18 @@
           <path d="M200 254 l0 22 l6 -6 l6 6 l0 -22z" fill="#9c1f2a"/>
           <ellipse cx="${110 + s * 80}" cy="${200 + s * 30}" rx="16" ry="6" fill="#fff" opacity=".08"/>
           <path d="M80 60 L224 60 L80 250Z" fill="#fff" opacity=".06"/>
-          <rect x="74" y="54" width="154" height="200" rx="4" fill="${u("sh")}"/>`;
+          <rect x="74" y="54" width="154" height="200" rx="4" fill="${u("sh")}"/>
+          ${v === 1 ? `${[[74, 54, 0], [228, 54, 90], [228, 254, 180], [74, 254, 270]].map(([x, y, a]) => `<path d="M0 0 h22 l-22 22z" fill="${u("gm")}" transform="translate(${x} ${y}) rotate(${a})"/>`).join("")}
+          <rect x="214" y="140" width="26" height="26" rx="3" fill="${u("gm")}" stroke="${dk(p.metal[1], 0.35)}"/><circle cx="230" cy="153" r="4" fill="${dk(p.metal[1], 0.4)}"/>` : ""}`;
       case "camera":
+        if (v === 1) return `
+          <rect x="72" y="118" width="10" height="16" rx="3" fill="${u("gs")}"/><rect x="218" y="118" width="10" height="16" rx="3" fill="${u("gs")}"/>
+          <path d="M86 58 h128 l-10 -18 h-108z" fill="${u("gs")}" stroke="${dk(p.silver[1], 0.3)}"/>
+          <rect x="82" y="56" width="136" height="190" rx="10" fill="${u("dots")}"/>
+          <rect x="82" y="56" width="136" height="190" rx="10" fill="${u("sh")}"/>
+          <rect x="82" y="88" width="136" height="18" fill="${u("gs")}"/>
+          <circle cx="226" cy="168" r="10" fill="${u("gs")}" stroke="${dk(p.silver[1], 0.4)}"/>
+          ${[[150, 140, 26], [150, 204, 30]].map(([cx, cy, rr]) => `<circle cx="${cx}" cy="${cy}" r="${rr + 8}" fill="${u("gsr")}" stroke="${dk(p.silver[1], 0.4)}"/><circle cx="${cx}" cy="${cy}" r="${rr}" fill="#141414"/><circle cx="${cx}" cy="${cy}" r="${rr - 9}" fill="${u("lens")}"/><ellipse cx="${cx - 7}" cy="${cy - 7}" rx="6" ry="4" fill="#fff" opacity=".55"/>`).join("")}`;
         return `
           <rect x="44" y="118" width="10" height="16" rx="3" fill="${u("gs")}"/><rect x="246" y="118" width="10" height="16" rx="3" fill="${u("gs")}"/>
           <path d="M120 88 l10 -26 h40 l10 26z" fill="${u("gs")}" stroke="${dk(p.silver[1], 0.3)}" stroke-width="1"/>
@@ -247,6 +337,20 @@
           ${[72, 228].map((x) => `<circle cx="${x}" cy="238" r="6" fill="${u("gmr")}"/>`).join("")}
           <g class="notes-float" fill="#f0d79a"><text x="${110 + s * 50}" y="96" font-size="18">♪</text><text x="${150 + s * 40}" y="82" font-size="14">♫</text></g>`;
       case "teapot":
+        if (v === 1) {
+          const pot = "M120 70 q-10 20 -6 40 q-26 40 -22 90 q4 30 24 40 h68 q20 -10 24 -40 q4 -50 -22 -90 q4 -20 -6 -40 z";
+          return `
+          <path d="M112 104 q-56 20 -30 100" stroke="${dk(p.silver[1], 0.3)}" stroke-width="12" fill="none" stroke-linecap="round"/>
+          <path d="M112 104 q-56 20 -30 100" stroke="#3a2414" stroke-width="8" fill="none" stroke-linecap="round"/>
+          <path d="M200 176 q40 -10 56 -80 l10 4 q-10 74 -58 96z" fill="${u("gs")}" stroke="${dk(p.silver[1], 0.3)}" stroke-width="1.2"/>
+          <path d="${pot}" fill="${u("gs")}" stroke="${dk(p.silver[1], 0.35)}" stroke-width="2"/>
+          <path d="${pot}" fill="${u("ball")}" opacity=".7"/>
+          <path d="M100 170 q50 14 100 0" stroke="${dk(p.silver[1], 0.25)}" stroke-width="1.4" fill="none" stroke-dasharray="1 3"/>
+          <ellipse cx="124" cy="150" rx="10" ry="34" fill="${u("shine")}" opacity=".7"/>
+          <path d="M118 70 q32 -30 64 0z" fill="${u("gs")}" stroke="${dk(p.silver[1], 0.35)}"/>
+          <circle cx="150" cy="44" r="8" fill="#3a2414"/>
+          <ellipse cx="150" cy="240" rx="40" ry="7" fill="${u("gs")}" stroke="${dk(p.silver[1], 0.35)}"/>`;
+        }
         return `
           <path d="M80 148 q-48 4 -36 54 q8 28 36 20" stroke="${dk(p.silver[1], 0.3)}" stroke-width="13" fill="none" stroke-linecap="round"/>
           <path d="M80 148 q-48 4 -36 54 q8 28 36 20" stroke="${u("gs")}" stroke-width="9" fill="none" stroke-linecap="round"/>
@@ -291,9 +395,9 @@
           <path d="M118 204 Q196 160 248 66" stroke="#8a939f" stroke-width="2.5" fill="none" opacity=".7"/>
           <path d="M114 212 Q200 164 256 52" stroke="#fff" stroke-width="1.2" fill="none" opacity=".9"/>
           <path d="M132 196 q8 -10 16 -6 q-2 8 8 4" stroke="#6d7682" stroke-width=".9" fill="none" opacity=".8"/>
-          <path d="M90 196 q34 -14 36 22 q-26 26 -46 6" fill="none" stroke="${u("gm")}" stroke-width="6"/>
+          ${v === 1 ? `<rect x="78" y="207" width="56" height="9" rx="4" fill="${u("gm")}" stroke="${dk(p.metal[1], 0.35)}" transform="rotate(48 106 212)"/><circle cx="106" cy="212" r="7" fill="${u("gmr")}"/>` : `<path d="M90 196 q34 -14 36 22 q-26 26 -46 6" fill="none" stroke="${u("gm")}" stroke-width="6"/>
           <path d="M96 202 q18 -2 22 12" fill="none" stroke="${u("gm")}" stroke-width="3"/>
-          <ellipse cx="106" cy="212" rx="20" ry="8" transform="rotate(-40 106 212)" fill="${u("gm")}" stroke="${dk(p.metal[1], 0.35)}" stroke-width="1.2"/>
+          <ellipse cx="106" cy="212" rx="20" ry="8" transform="rotate(-40 106 212)" fill="${u("gm")}" stroke="${dk(p.metal[1], 0.35)}" stroke-width="1.2"/>`}
           <line x1="98" y1="220" x2="62" y2="256" stroke="#151515" stroke-width="15" stroke-linecap="round"/>
           <line x1="98" y1="220" x2="62" y2="256" stroke="${p.leather}" stroke-width="12" stroke-linecap="round"/>
           ${Array.from({ length: 7 }, (_, i) => `<line x1="${95 - i * 5}" y1="${217 + i * 5}" x2="${101 - i * 5}" y2="${223 + i * 5}" stroke="${u("gm")}" stroke-width="1.6"/>`).join("")}
@@ -310,7 +414,7 @@
   function markColor(it) {
     const p = it.palette;
     return {
-      ring: dk(p.metal[1], 0.55), coin: dk(p.metal[1], 0.5), watch: "#4a4234", teapot: dk(p.silver[1], 0.55), sabre: "#4d5660",
+      ring: dk(p.metal[1], 0.55), coin: dk(p.metal[1], 0.5), watch: it.variant ? "#ecd9a4" : "#4a4234", teapot: dk(p.silver[1], 0.55), sabre: "#4d5660",
       vase: "#24407a", painting: "#1a120a", book: "#ecc872", camera: "#1e1e1e", violin: "#3a2a1a", musicbox: "#3a2408", globe: "#3a2a1a",
     }[it.catKey];
   }
@@ -763,5 +867,6 @@
     </svg>`;
   }
 
-  window.Art = { palette, drawItem, drawScale, engravingSpot, makeLook, drawPerson, drawBackdrop, setTime, drawCounter, drawRegister, mix, lt, dk };
+  const VARIANTS = { vase: 3, painting: 4, coin: 3, ring: 3, watch: 3, teapot: 2, camera: 2, book: 2, sabre: 2 };
+  window.Art = { VARIANTS, palette, drawItem, drawScale, engravingSpot, makeLook, drawPerson, drawBackdrop, setTime, drawCounter, drawRegister, mix, lt, dk };
 })();

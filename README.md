@@ -23,6 +23,23 @@ Open `index.html` in a browser. There's no build step and no dependencies.
 - **Hints:** three a day. Each one nudges you towards the next useful check, or estimates a fair price once everything checks out.
 - **Condition:** sweep the loupe over most of the item to judge its condition for free.
 
+## Variety and replay
+
+- **Item variants:** each item type has several looks:
+  - vases: three shapes
+  - paintings: landscape, portrait, still life or seascape
+  - coins: bust, shield or eagle
+  - rings: solitaire, halo or signet
+  - watches: cream, black or blue dials
+  - teapots and coffee pots
+  - rangefinder and twin-lens cameras
+  - books with clasps
+  - sabres with a basket or cross guard
+- **Daily events** in the paper: an estate sale (lots of attic clearers), a forgery ring (more fakes), a collectors' convention (more buyers, who pay 15% more), an auction slump or auction fever, and celebrity collectors who pay double for a genuine piece in their category.
+- **Endless mode:** after you finish the ten days you can keep the shop open, with rent rising 15% a day. Your longest run is recorded.
+- **Collector's ledger:** a record, kept across games, of every genuine maker you've owned (39 in all). It's shown on the title screen and at game over.
+- **Music:** a soft procedural music-box tune with its own 🎵 toggle.
+
 ## Haggling with evidence
 
 Everything you discover can be used against the asking price. Once you've found a flaw, a **Point out…** button appears in the deal panel:
