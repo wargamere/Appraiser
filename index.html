@@ -33,7 +33,6 @@
       </div>
       <div class="nameplate"><b id="sellerName">—</b><small id="sellerType">—</small><span id="patience"></span></div>
       <div class="bubble" id="speech">…</div>
-      <div class="pricetag" id="tag"><small id="askLabel">Asking</small><b id="ask">—</b></div>
     </aside>
 
     <section class="bench" id="bench">
@@ -62,23 +61,27 @@
 
     <aside class="side">
       <div class="panel deal">
-        <div class="offer-row">
-          <label for="offer" id="offerLabel">Your offer</label>
-          <div class="money-input"><span>$</span><input id="offer" type="number" min="0" step="10" inputmode="numeric"></div>
-          <div class="quick" id="quick"></div>
+        <div class="deal-head">
+          <div class="dbox ask" id="tag"><small id="askLabel">Asking</small><b id="ask">—</b></div>
+          <div class="dbox"><small>Wallet</small><b id="wallet">$0</b></div>
+        </div>
+        <div class="slider-row">
+          <button class="step" id="sMinus" aria-label="Lower">−</button>
+          <input type="range" id="offer" min="0" max="100" step="5" value="50" aria-label="Your price">
+          <button class="step" id="sPlus" aria-label="Higher">+</button>
+        </div>
+        <button class="offer-btn" id="bOffer">Offer $0</button>
+        <div class="actions">
+          <button class="pay" id="bAccept">Pay</button>
+          <button class="decline" id="bPass">Decline</button>
         </div>
         <div class="argue" id="argue"></div>
-        <div class="actions">
-          <button class="primary" id="bOffer">Make offer</button>
-          <button id="bAccept">Pay asking price</button>
-          <button class="ghost" id="bPass">No thanks</button>
-        </div>
       </div>
-      <div class="panel letters" id="letters"></div>
       <div class="panel notebook">
-        <h3 class="hand">Notebook</h3>
+        <h3><span class="hand">Findings</span><button class="hint-btn" id="hintBtn">💡 Hint · 3 left</button></h3>
         <ul class="notes" id="notes"></ul>
       </div>
+      <div class="panel letters" id="letters"></div>
     </aside>
   </main>
 

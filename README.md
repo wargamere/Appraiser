@@ -15,6 +15,14 @@ Open `index.html` in a browser. There's no build step and no dependencies.
 3. **Evening.** Deliver any commissions, then choose which stash items go to auction (the house keeps 10%). Anything you hold back waits for tomorrow's buyers. Then pay rent.
 4. **Supplier.** Spend profits on tools, guides and upgrades.
 
+## Easy to play
+
+- **Deal panel:** the asking price and your wallet side by side, a price slider with − and + buttons, one big green **Offer** button, plus **Pay** and **Decline**.
+- **Findings:** each clue is a one-line fact (mark, weight, condition, UV, acid, age, X-ray). Flaws have a **Point out** button that pushes the price down.
+- **Catalog:** tabs for every category in town, a badge on the type that's on your desk, genuine marks and weights, and a price table by condition (Mint to Poor) for the item's era. It also has a *Spotting fakes* guide.
+- **Hints:** three a day. Each one nudges you towards the next useful check, or estimates a fair price once everything checks out.
+- **Condition:** sweep the loupe over most of the item to judge its condition for free.
+
 ## Haggling with evidence
 
 Everything you discover can be used against the asking price. Once you've found a flaw, a **Point out…** button appears in the deal panel:
