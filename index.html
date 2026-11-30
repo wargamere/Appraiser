@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Appraiser's Desk</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">🔍 Appraiser's Desk</div>
+    <div class="stats">
+      <span class="stat"><small>Day</small><b id="day">1/7</b></span>
+      <span class="stat"><small>Customer</small><b id="cust">1/5</b></span>
+      <span class="stat"><small>Cash</small><b id="cash">$0</b></span>
+      <span class="stat"><small>Rent tonight</small><b id="rent">$0</b></span>
+    </div>
+  </header>
+
+  <main class="desk">
+    <section class="panel seller">
+      <div class="avatar" id="avatar">🧓</div>
+      <div class="seller-name" id="sellerName">—</div>
+      <div class="seller-type" id="sellerType">—</div>
+      <div class="patience" id="patience"></div>
+      <div class="speech" id="speech">…</div>
+      <div class="ask"><small>Asking</small><b id="ask">$0</b></div>
+    </section>
+
+    <section class="panel counter">
+      <div class="item-title" id="itemTitle">—</div>
+      <div class="stage" id="stage"></div>
+      <div class="uv-toggle-row">
+        <button class="small" id="uvView" disabled>Turn UV view on</button>
+      </div>
+    </section>
+
+    <section class="panel tools">
+      <h3>Inspection <span class="time" id="timePips"></span></h3>
+      <div class="toolbtns">
+        <button class="tool" id="tLoupe"><span>🔎</span>Loupe<small>Read the maker's mark</small></button>
+        <button class="tool" id="tUV"><span>🔦</span>UV lamp<small>Condition &amp; repairs</small></button>
+        <button class="tool" id="tCat"><span>📖</span>Catalog<small>Real mark &amp; price range</small></button>
+      </div>
+      <h3>Notes</h3>
+      <ul class="notes" id="notes"></ul>
+    </section>
+  </main>
+
+  <section class="panel deal">
+    <div class="offer-row">
+      <label for="offer">Your offer</label>
+      <div class="money-input"><span>$</span><input id="offer" type="number" min="0" step="10" inputmode="numeric"></div>
+      <div class="quick">
+        <button class="small" data-pct="0.4">40%</button>
+        <button class="small" data-pct="0.6">60%</button>
+        <button class="small" data-pct="0.8">80%</button>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="bOffer">Make offer</button>
+      <button id="bAccept">Pay asking price</button>
+      <button class="ghost" id="bPass">No thanks</button>
+    </div>
+  </section>
+
+  <section class="panel inventory">
+    <h3>Today's buys <small id="invTotal"></small></h3>
+    <div class="inv" id="inv"><span class="muted">Nothing yet.</span></div>
+  </section>
+</div>
+
+<div class="modal hidden" id="modal"><div class="modal-card" id="modalCard"></div></div>
+<div class="toast hidden" id="toast"></div>
+
+<script src="game.js"></script>
+</body>
+</html>
