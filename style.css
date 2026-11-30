@@ -101,8 +101,31 @@ small { color: var(--muted); }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
 .inv { display: flex; gap: 8px; flex-wrap: wrap; }
-.inv .chip { background: var(--wood); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+.inv .chip { background: var(--wood); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 13px; text-align: left; line-height: 1.35; }
+.inv .chip:disabled { opacity: 1; cursor: default; }
+.inv .chip.wanted:not(:disabled) { border-color: var(--gold); cursor: pointer; }
+.inv .chip.selected { background: #6a4b2c; border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold) inset; }
 .inv .chip b { color: var(--gold); }
+
+.tool.locked { border-style: dashed; }
+.tool.locked small { color: var(--gold); }
+.stage-hint { color: var(--muted); font-size: 18px; }
+.paper-btn { align-self: stretch; }
+
+.paper { background: #f3e9d2; color: #2a1a0b; border-radius: 8px; padding: 16px 18px; font-family: Georgia, "Times New Roman", serif; }
+.paper .masthead { font-size: 30px; font-weight: 700; text-align: center; border-bottom: 3px double #2a1a0b; letter-spacing: .04em; }
+.paper .dateline { text-align: center; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; padding: 4px 0 8px; border-bottom: 1px solid #2a1a0b; margin-bottom: 8px; }
+.paper h4 { margin: 12px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .1em; border-bottom: 1px solid #2a1a0b44; }
+.paper .row { border-bottom-color: #2a1a0b22 !important; padding: 3px 0 !important; }
+.paper .pos { color: #2d7a2a; }
+.paper .neg { color: #a8382a; }
+.paper .muted { color: #6e5a44; }
+.paper .news-new { background: #fff6dc; border: 1px dashed #b08a3e; padding: 6px 8px; border-radius: 6px; }
+
+.tabs { display: flex; gap: 6px; margin: 10px 0 4px; }
+.tabs button.active { background: var(--gold); color: #2a1a0b; border-color: var(--gold); font-weight: 700; }
+.row.pick { cursor: pointer; }
+.row.pick input { accent-color: var(--gold); width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
 
 .modal { position: fixed; inset: 0; background: rgba(10,6,4,.75); display: grid; place-items: center; padding: 16px; z-index: 10; }
 .modal-card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; width: min(560px, 100%); max-height: 90vh; overflow-y: auto; }

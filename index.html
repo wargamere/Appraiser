@@ -11,10 +11,11 @@
   <header class="topbar">
     <div class="brand">🔍 Appraiser's Desk</div>
     <div class="stats">
-      <span class="stat"><small>Day</small><b id="day">1/7</b></span>
-      <span class="stat"><small>Customer</small><b id="cust">1/5</b></span>
+      <span class="stat"><small>Day</small><b id="day">1/10</b></span>
+      <span class="stat"><small>Customer</small><b id="cust">1/6</b></span>
       <span class="stat"><small>Cash</small><b id="cash">$0</b></span>
       <span class="stat"><small>Rent tonight</small><b id="rent">$0</b></span>
+      <button class="small paper-btn" id="paperBtn" title="Re-read today's paper">📰 Paper</button>
     </div>
   </header>
 
@@ -25,7 +26,7 @@
       <div class="seller-type" id="sellerType">—</div>
       <div class="patience" id="patience"></div>
       <div class="speech" id="speech">…</div>
-      <div class="ask"><small>Asking</small><b id="ask">$0</b></div>
+      <div class="ask"><small id="askLabel">Asking</small><b id="ask">$0</b></div>
     </section>
 
     <section class="panel counter">
@@ -38,11 +39,7 @@
 
     <section class="panel tools">
       <h3>Inspection <span class="time" id="timePips"></span></h3>
-      <div class="toolbtns">
-        <button class="tool" id="tLoupe"><span>🔎</span>Loupe<small>Read the maker's mark</small></button>
-        <button class="tool" id="tUV"><span>🔦</span>UV lamp<small>Condition &amp; repairs</small></button>
-        <button class="tool" id="tCat"><span>📖</span>Catalog<small>Real mark &amp; price range</small></button>
-      </div>
+      <div class="toolbtns" id="toolList"></div>
       <h3>Notes</h3>
       <ul class="notes" id="notes"></ul>
     </section>
@@ -50,13 +47,9 @@
 
   <section class="panel deal">
     <div class="offer-row">
-      <label for="offer">Your offer</label>
+      <label for="offer" id="offerLabel">Your offer</label>
       <div class="money-input"><span>$</span><input id="offer" type="number" min="0" step="10" inputmode="numeric"></div>
-      <div class="quick">
-        <button class="small" data-pct="0.4">40%</button>
-        <button class="small" data-pct="0.6">60%</button>
-        <button class="small" data-pct="0.8">80%</button>
-      </div>
+      <div class="quick" id="quick"></div>
     </div>
     <div class="actions">
       <button class="primary" id="bOffer">Make offer</button>
@@ -66,7 +59,7 @@
   </section>
 
   <section class="panel inventory">
-    <h3>Today's buys <small id="invTotal"></small></h3>
+    <h3>Stash <small id="stashCount"></small></h3>
     <div class="inv" id="inv"><span class="muted">Nothing yet.</span></div>
   </section>
 </div>
