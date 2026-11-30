@@ -10,18 +10,18 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   // ============ palettes ============
-  function palette() {
+  function palette(choose = pick) {
     return {
-      metal: pick([["#e2bb62", "#94702a"], ["#d3d6db", "#80868f"], ["#d0925f", "#85532f"]]),
-      silver: pick([["#dfe3e8", "#878e98"], ["#e8e4da", "#958f83"]]),
-      glaze: pick([["#2f63ad", "#eef2f8"], ["#21806a", "#f2f0e6"], ["#a93b31", "#f5ecdc"], ["#5f3f9e", "#f1ebf6"], ["#1f5f7a", "#f4efe2"]]),
-      gem: pick(["#d0263c", "#1f7fd6", "#1f9e58", "#e8f1ff", "#7b3fbf", "#e39b1f"]),
-      cover: pick(["#6b1f24", "#1f3b5a", "#2b4a2b", "#5a3a22", "#2a2a2a", "#4a2050"]),
-      sky: pick([["#f8d49a", "#d8794e"], ["#bcdcf2", "#4d7fb0"], ["#dfe7d2", "#7a9a6b"], ["#f0c2b6", "#7d4f6d"]]),
-      hill: pick(["#4c6b3a", "#5b4a33", "#3c5a5a", "#6b5a3a"]),
-      wood: pick([["#b0602e", "#5e2c10"], ["#94501c", "#4a230a"], ["#c27a34", "#6e3a10"], ["#82401c", "#3c1a08"]]),
-      sea: pick([["#d6c494", "#a28d5a"], ["#9cc2cf", "#5f8ea3"], ["#e0d2a8", "#b3a06c"]]),
-      leather: pick(["#1c1c1c", "#3a2a1f", "#2b2f3a"]),
+      metal: choose([["#e2bb62", "#94702a"], ["#d3d6db", "#80868f"], ["#d0925f", "#85532f"]]),
+      silver: choose([["#dfe3e8", "#878e98"], ["#e8e4da", "#958f83"]]),
+      glaze: choose([["#2f63ad", "#eef2f8"], ["#21806a", "#f2f0e6"], ["#a93b31", "#f5ecdc"], ["#5f3f9e", "#f1ebf6"], ["#1f5f7a", "#f4efe2"]]),
+      gem: choose(["#d0263c", "#1f7fd6", "#1f9e58", "#e8f1ff", "#7b3fbf", "#e39b1f"]),
+      cover: choose(["#6b1f24", "#1f3b5a", "#2b4a2b", "#5a3a22", "#2a2a2a", "#4a2050"]),
+      sky: choose([["#f8d49a", "#d8794e"], ["#bcdcf2", "#4d7fb0"], ["#dfe7d2", "#7a9a6b"], ["#f0c2b6", "#7d4f6d"]]),
+      hill: choose(["#4c6b3a", "#5b4a33", "#3c5a5a", "#6b5a3a"]),
+      wood: choose([["#b0602e", "#5e2c10"], ["#94501c", "#4a230a"], ["#c27a34", "#6e3a10"], ["#82401c", "#3c1a08"]]),
+      sea: choose([["#d6c494", "#a28d5a"], ["#9cc2cf", "#5f8ea3"], ["#e0d2a8", "#b3a06c"]]),
+      leather: choose(["#1c1c1c", "#3a2a1f", "#2b2f3a"]),
     };
   }
 

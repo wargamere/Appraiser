@@ -1766,16 +1766,19 @@
     const saved = store.get("appraiser.save", null);
     showModal(`<h2>◈ Appraiser's Desk</h2>
       <p>You've just opened a tiny antiques counter with ${money(800)}, a loupe, a postal scale and a dog-eared catalog. Survive ${DAYS} days of rising rent.</p>
-      <ul class="howto">
+      <details class="title-help"><summary>How to play the campaign</summary><ul class="howto">
         <li><b>Hand tools are free.</b> 🔎 Sweep the <b>loupe</b> over the item to find and read its tiny maker's mark. ⚖️ Drag the item onto the <b>scale</b>. 📖 Check both against the <b>catalog</b>.</li>
         <li><b>Spot forgeries.</b> Fake marks differ by a letter (<i>l</i> for <i>I</i>, <i>0</i> for <i>O</i>, a missing accent), and fakes weigh too much or too little.</li>
         <li><b>Lab tools</b> from the supplier use up a lab test: shine the 🔦 UV lamp to find repairs, drop 🧪 acid on metal, sample with the ⏳ dating kit, or sweep the 🦴 X-ray to look inside.</li>
         <li><b>Point out what you find.</b> Repairs, wear and reproductions drive the price down. Call out a fake and it drops to scrap, but a wrong accusation insults the seller.</li>
         <li><b>Sell</b> to buyers or at the evening auction, and fill <b>commission letters</b> from collectors. Good business earns reputation, and a better rank brings more and better customers.</li>
-      </ul>
+      </ul></details>
       ${best ? `<p class="muted">Personal best: ${money(best)}</p>` : ""}
       ${Object.keys(ledger()).length ? ledgerHTML() : ""}
-      <div class="btnrow">${saved ? `<button id="mNew">New game</button><button class="primary" id="mCont">Continue: day ${saved.day}, ${money(saved.cash)}</button>` : `<button class="primary" id="mStart">Open the shop</button>`}</div>`);
+      <div class="btnrow">${saved ? `<button id="mNew">New game</button><button class="primary" id="mCont">Continue: day ${saved.day}, ${money(saved.cash)}</button>` : `<button class="primary" id="mStart">Open the shop</button>`}</div>
+      <div class="museum-invite"><div><b>The museum case</b><p>Three pieces, two impostors. A new mystery every day.</p></div>
+      <button id="mMuseum">Inspect today’s case</button></div>`);
+    $("mMuseum").onclick = () => window.Museum.open({ cats: CATS, store, fmtWeight, showModal, back: intro, sfx, esc });
     const begin = () => { hideModal(); if (!store.get("appraiser.tutDone", false)) S.tut = 0; startDay(1); };
     if (saved) {
       $("mNew").onclick = () => { store.set("appraiser.save", null); begin(); };
