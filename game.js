@@ -255,7 +255,7 @@
 
   const RENT = [150, 250, 350, 480, 620, 780, 950, 1150, 1400, 1700];
   const DAYS = RENT.length;
-  const PER_DAY = 6;
+  const PER_DAY_BASE = 6;
   const AUCTION_FEE = 0.1;
   const STOLEN_FINE = 200;
   const LENS_ZOOM = 2.6;
@@ -295,7 +295,7 @@
       guides: { jewelry: true, silver: true },
       upgrades: {},
       stash: [], customer: null, paper: null, busy: false, evening: false,
-      stats: { bought: 0, sold: 0 },
+      stats: { bought: 0, sold: 0 }, rep: 0, commissions: [], tut: null,
     };
   }
   const has = (u) => !!S.upgrades[u];
@@ -324,7 +324,7 @@
     let stolen = null;
     if (S.day >= 2 && chance(0.75)) {
       const catKey = pick(cats);
-      stolen = { catKey, makerIndex: randi(0, 1), engraving: `To ${initials()}`, street: pick(STREETS), arrives: chance(0.7) ? randi(0, PER_DAY - 1) : -1 };
+      stolen = { catKey, makerIndex: randi(0, 1), engraving: `To ${initials()}`, street: pick(STREETS), arrives: chance(0.7) ? randi(0, perDay() - 1) : -1 };
     }
     const r = Math.random();
     const weather = r < 0.4 ? "sunny" : r < 0.7 ? "cloudy" : r < 0.9 || S.day < 5 ? "rain" : "snow";
@@ -349,7 +349,7 @@
       <div class="dateline"><span>Day ${S.day} of ${DAYS}</span><span>${WEATHER[p.weather]}</span><span>Rent tonight ${money(RENT[S.day - 1])}</span></div>
       ${arrivals}
       <div class="cols"><div><h4>Market watch</h4>${mk}</div>
-      <div><h4>Police blotter</h4>${crime}<h4>Dealer's tip</h4><p>${esc(p.tip)}</p></div></div></div>
+      <div><h4>Police blotter</h4>${crime}${p.letters && p.letters.fresh ? `<h4>In the post</h4><p>✉️ <b>${esc(p.letters.fresh.who)}</b> writes: “${esc(p.letters.fresh.text)}. I'll pay ${money(p.letters.fresh.reward)} if it reaches me within ${p.letters.fresh.due - S.day + 1} days.”</p>` : ""}${p.letters && p.letters.expired.length ? `<p class="muted">${p.letters.expired.map((c) => esc(c.who)).join(", ")} gave up waiting.</p>` : ""}<h4>Dealer's tip</h4><p>${esc(p.tip)}</p></div></div></div>
       <div class="btnrow"><button class="primary" id="mPaper">${onClose ? "Open the shop" : "Close"}</button></div>`);
     $("mPaper").onclick = () => { hideModal(); if (onClose) onClose(); };
   }
@@ -368,7 +368,8 @@
     let mi;
     if (opts.makerIndex != null) mi = opts.makerIndex;
     else {
-      const w = type === "shark" ? [0.45, 0.35, 0.15, 0.05] : [0.15, 0.28, 0.35, 0.22];
+      const rk = rankIndex();
+      const w = type === "shark" ? [0.45, 0.35, 0.15, 0.05] : [0.15 + 0.03 * rk, 0.28 + 0.02 * rk, 0.35 - 0.02 * rk, 0.22 - 0.03 * rk];
       let r = Math.random(); mi = 0;
       for (; mi < cat.makers.length - 1; mi++) { r -= w[mi]; if (r < 0) break; }
     }
@@ -405,12 +406,16 @@
   function makeSeller() {
     const p = S.paper;
     const stolenNow = p.stolen && p.stolen.arrives === S.cust;
-    const type = stolenNow ? "nervous" : weightedType();
+    const tutorial = S.tut === 0 && S.day === 1 && S.cust === 0;
+    const type = tutorial ? "heir" : stolenNow ? "nervous" : weightedType();
     const T = TYPES[type];
-    const it = stolenNow
+    const it = tutorial
+      ? makeItem(pick(["coin", "ring", "teapot"]), type, { makerIndex: 1, genuine: true })
+      : stolenNow
       ? makeItem(p.stolen.catKey, type, { makerIndex: p.stolen.makerIndex, engraving: p.stolen.engraving, stolen: true, genuine: true })
       : makeItem(pick(availableCats(S.day)), type);
-    it.knowsMaker = type === "shark" || (type === "heir" ? chance(0.85) : chance(0.3));
+    it.knowsMaker = tutorial || type === "shark" || (type === "heir" ? chance(0.85) : chance(0.3));
+    if (tutorial) { it.restored = false; it.restorePatches = []; it.engraving = null; }
     const lowTier = it.makerIndex === it.cat.makers.length - 1;
     const label = it.cat.label.toLowerCase();
     let claim;
@@ -428,7 +433,7 @@
       speech: pick(T.lines).replace("{claim}", claim).replace(/([.!?…]\s+)([a-z])/g, (m, a, b) => a + b.toUpperCase()),
       patience, maxPatience: patience,
       ask, min: round10(ask * rand(...T.minMul) * tongue), lastOffer: 0,
-      item: it, time: maxTime(),
+      item: it, time: maxTime(), used: {},
     };
   }
 
@@ -451,7 +456,7 @@
 
   function buyerQuote(c, it) {
     if (c.quotes[it.id]) return c.quotes[it.id];
-    const tongue = has("tongue") ? 1.08 : 1;
+    const tongue = (has("tongue") ? 1.08 : 1) * (1 + 0.03 * rankIndex());
     const wantBonus = c.want === it.catKey ? 1.1 : 0.95;
     let max;
     if (it.fake && it.buyerNotices) max = 0;
@@ -524,6 +529,252 @@
     if (isHot(it)) fl.push("🚨 stolen");
     return fl;
   }
+
+  // ================= reputation & rank =================
+  const RANKS = [
+    { name: "Junk Peddler", at: 0, perk: "" },
+    { name: "Curio Shop", at: 8, perk: "One more customer a day, and better pieces walk in." },
+    { name: "Antiques Dealer", at: 18, perk: "Buyers trust you and pay a little more." },
+    { name: "Fine Arts House", at: 32, perk: "Another extra customer a day, and room for three commissions." },
+    { name: "Grand Curator", at: 50, perk: "The finest collections in town come to you first." },
+  ];
+  function rankIndex() { return RANKS.reduce((r, k, i) => (S && S.rep >= k.at ? i : r), 0); }
+  function perDay() { const r = rankIndex(); return PER_DAY_BASE + (r >= 1 ? 1 : 0) + (r >= 3 ? 1 : 0); }
+  function renderRank() {
+    const r = rankIndex(), cur = RANKS[r], next = RANKS[r + 1];
+    $("rankName").textContent = cur.name;
+    $("rankStars").innerHTML = `<span class="on">${"★".repeat(r)}</span><span class="off">${"★".repeat(RANKS.length - 1 - r)}</span>`;
+    $("rankFill").style.width = next ? `${Math.round(((S.rep - cur.at) / (next.at - cur.at)) * 100)}%` : "100%";
+    $("rankPlaque").title = next ? `Reputation ${S.rep} · ${next.at - S.rep} more to become a ${next.name}` : `Reputation ${S.rep} · top rank`;
+  }
+  function addRep(n, why) {
+    if (!n) return;
+    const before = rankIndex();
+    S.rep = Math.max(0, S.rep + n);
+    renderRank();
+    const pl = $("rankPlaque"); pl.classList.remove("bump", "drop"); void pl.offsetWidth; pl.classList.add(n > 0 ? "bump" : "drop");
+    if (why) repToast(`${n > 0 ? "+" : ""}${n} ★ ${why}`, n > 0);
+    const after = rankIndex();
+    if (after > before) setTimeout(() => { sfx.find(); toast(`⭐ Your shop is now a ${RANKS[after].name}! ${RANKS[after].perk}`, 5000); }, 900);
+  }
+  function repToast(msg, good) {
+    const el = document.createElement("div");
+    el.className = "rep-pop " + (good ? "good" : "bad");
+    el.textContent = msg;
+    const r = $("rankPlaque").getBoundingClientRect();
+    el.style.left = r.left + r.width / 2 + "px"; el.style.top = r.bottom + 6 + "px";
+    $("fxLayer").appendChild(el);
+    setTimeout(() => el.remove(), 2200);
+  }
+
+  // ================= commissions =================
+  const COLLECTORS = ["Professor Albright", "Lady Merriweather", "Captain Holt", "Dr. Okafor", "Mme. Duval", "Mr. Ishikawa", "Countess Varga", "Judge Pemberton"];
+  function makeCommission() {
+    const catKey = pick(availableCats(S.day));
+    const cat = CATS[catKey];
+    const label = cat.label.toLowerCase();
+    let com;
+    if (chance(0.5)) {
+      const mi = randi(0, 1), m = cat.makers[mi];
+      com = { kind: "maker", mi, text: `A genuine ${m.name} ${label}`, reward: round10(m.base * rand(0.95, 1.35)), rep: 4 };
+    } else {
+      const ei = randi(0, 2);
+      com = { kind: "era", ei, text: `Any genuine ${label} made in the ${ERAS[ei].name} or earlier`, reward: round10(rand(320, 720)), rep: 3 };
+    }
+    return { id: ++uid, who: pick(COLLECTORS), catKey, due: S.day + randi(2, 4), ...com };
+  }
+  const comMatches = (com, it) => it.catKey === com.catKey && !it.fake && (com.kind === "maker" ? it.makerIndex === com.mi : ERAS.indexOf(it.trueEra) <= com.ei);
+  const maxCommissions = () => (rankIndex() >= 3 ? 3 : 2);
+  function refreshCommissions() {
+    const expired = S.commissions.filter((c) => c.due < S.day);
+    S.commissions = S.commissions.filter((c) => c.due >= S.day);
+    let fresh = null;
+    if (S.commissions.length < maxCommissions() && (S.day === 1 || chance(0.75))) { fresh = makeCommission(); S.commissions.push(fresh); }
+    return { expired, fresh };
+  }
+  function renderLetters() {
+    const el = $("letters");
+    if (!S.commissions.length) { el.innerHTML = `<h3>Commission letters</h3><p class="muted letters-empty">No commissions right now. Collectors write in the morning.</p>`; return; }
+    el.innerHTML = `<h3>Commission letters <small>${S.commissions.length}/${maxCommissions()}</small></h3>` + S.commissions.map((c) => {
+      const have = S.stash.some((i) => i.catKey === c.catKey);
+      const left = c.due - S.day;
+      return `<div class="letter${have ? " have" : ""}"><span class="seal">${CATS[c.catKey].icon}</span><div><b>${esc(c.text)}</b><small>${esc(c.who)} · pays <b>${money(c.reward)}</b> + ${c.rep}★ · ${left <= 0 ? "due <b>tonight</b>" : `due in ${left} day${left > 1 ? "s" : ""}`}${have ? " · ✉ you have a candidate" : ""}</small></div></div>`;
+    }).join("");
+  }
+  function deliverCommissions(next) {
+    const open = S.commissions.filter((c) => S.stash.some((i) => i.catKey === c.catKey));
+    if (!open.length) return next();
+    showModal(`<h2>✉️ Commission letters</h2>
+      <p class="muted">Collectors pay well, but they check everything. A wrong piece costs you reputation (you keep the item).</p>
+      ${open.map((c) => `<div class="row deliver"><div><b>${esc(c.text)}</b><br><small>${esc(c.who)} · pays ${money(c.reward)} + ${c.rep}★</small></div>
+        <select data-com="${c.id}"><option value="">Don't deliver</option>${S.stash.filter((i) => i.catKey === c.catKey).map((i) => `<option value="${i.id}">${esc(i.cat.label)} ${esc(i.claimedEra.name)} · paid ${money(i.paid)}${knownFlags(i).length ? " · " + knownFlags(i).join(" ") : ""}</option>`).join("")}</select></div>`).join("")}
+      <div class="btnrow"><button class="primary" id="mDeliver">Send the deliveries</button></div>`);
+    $("mDeliver").onclick = () => {
+      const results = [];
+      const used = new Set();
+      $("modalCard").querySelectorAll("select[data-com]").forEach((sel) => {
+        const id = Number(sel.value);
+        if (!id || used.has(id)) return;
+        const com = S.commissions.find((c) => c.id === Number(sel.dataset.com));
+        const it = S.stash.find((i) => i.id === id);
+        if (!com || !it) return;
+        used.add(id);
+        if (comMatches(com, it)) {
+          S.stash = S.stash.filter((i) => i !== it);
+          S.commissions = S.commissions.filter((c) => c !== com);
+          S.cash += com.reward;
+          addRep(com.rep);
+          results.push(`<div class="row"><span>✅ ${esc(com.who)} is delighted with the ${esc(it.maker.name)} ${esc(it.cat.label.toLowerCase())}.</span><span class="pos">+${money(com.reward)} · +${com.rep}★</span></div>`);
+        } else {
+          addRep(-2);
+          const why = it.fake ? "it's a forgery" : com.kind === "maker" ? `it's a ${it.maker.name}, not what they asked for` : `it was made in the ${it.trueEra.name}`;
+          results.push(`<div class="row"><span>❌ ${esc(com.who)} sends it back: ${esc(why)}.</span><span class="neg">-2★</span></div>`);
+        }
+      });
+      renderTop(); renderLetters(); renderStash();
+      if (!results.length) return next();
+      sfx.coin();
+      showModal(`<h2>✉️ Replies</h2>${results.join("")}<div class="btnrow"><button class="primary" id="mDelOk">On to the auction</button></div>`);
+      $("mDelOk").onclick = next;
+    };
+  }
+
+  // ================= haggling with evidence =================
+  function argumentsFor(c) {
+    const it = c.item, f = it.found, out = [];
+    if (it.seen.patch) out.push({ id: "restored", label: "🛠 It's been restored", f: 0.78 });
+    if (f.uv && it.cond < 0.62) out.push({ id: "worn", label: `🩹 Only in ${grade(it.cond).split(" ")[0].toLowerCase()} condition`, f: 0.87 });
+    if (f.dating && it.repro) out.push({ id: "repro", label: `⏳ It's a ${it.trueEra.name} reproduction`, f: 0.55 });
+    if ((f.acid || f.xstruct) && it.fake) out.push({ id: "proof", label: "🧪 Lab proof: it's a fake", fake: true, proof: true });
+    else if ((f.loupe || f.weight) && (it.makerIndex <= 1 || it.knowsMaker)) out.push({ id: "accuse", label: "❌ I think it's a fake", fake: true });
+    return out.filter((a) => !c.used[a.id]);
+  }
+  function renderArgue() {
+    const c = S.customer;
+    const el = $("argue");
+    if (!c || c.kind !== "seller" || S.busy) { el.innerHTML = ""; return; }
+    const args = argumentsFor(c);
+    el.innerHTML = args.length ? `<small>Point out…</small>${args.map((a) => `<button class="small arg${a.fake ? " risky" : ""}" data-arg="${a.id}">${a.label}</button>`).join("")}` : "";
+    el.querySelectorAll("[data-arg]").forEach((b) => (b.onclick = () => argue(b.dataset.arg)));
+  }
+  function argue(id) {
+    const c = S.customer;
+    if (!c || c.kind !== "seller" || S.busy) return;
+    const a = argumentsFor(c).find((x) => x.id === id);
+    if (!a) return;
+    c.used[id] = true;
+    const it = c.item;
+    let line;
+    if (a.fake) {
+      if (it.fake) {
+        c.used.accuse = c.used.proof = true;
+        addRep(2, "Caught a forgery");
+        const scrap = round10(Math.max(10, trueValue(it) * rand(0.8, 1.4)));
+        if (c.type === "shark" && !a.proof && chance(0.35)) return leave(pick(["Fake? Ha. I'll find a less fussy buyer.", "Whatever. Plenty of other shops in town."]));
+        c.ask = scrap; c.min = round10(scrap * 0.7); c.lastOffer = 0;
+        line = c.type === "shark" ? pick([`…Fine. Sharp eyes. ${money(scrap)} and it's yours.`, `Tch. Alright, alright. Scrap price: ${money(scrap)}.`]) : pick([`A fake?! Oh no… I had no idea. I suppose ${money(scrap)} is fair, then.`, `Forged? Grandad swore it was real… ${money(scrap)}, then?`]);
+        flashMood(c, "shocked", 1800);
+      } else {
+        c.patience -= 2;
+        addRep(-1, "False accusation");
+        c.ask = round10(c.ask * 1.05);
+        sfx.bad();
+        if (c.patience <= 0) return leave("A FAKE?! How dare you. I'm taking this somewhere respectable.");
+        line = pick(["A FAKE?! How dare you. This is genuine, and the price just went up.", "Excuse me? It's real. I've had it appraised twice."]);
+        flashMood(c, "angry", 1800);
+        render(); say(line, true);
+        return;
+      }
+    } else {
+      c.ask = Math.max(round10(c.ask * a.f), 5);
+      c.min = Math.max(round10(c.min * a.f), 5);
+      const lines = {
+        restored: [`Restored? …Well, I suppose that matters to collectors. ${money(c.ask)}, then.`, `Hm. I didn't think anyone would notice. Fine, ${money(c.ask)}.`],
+        worn: [`It's seen some life, sure. ${money(c.ask)}?`, `Fair enough, it's a bit tired. ${money(c.ask)}.`],
+        repro: [`A reproduction? Oh dear. ${money(c.ask)} then, I suppose.`, `That's… not what I was told. ${money(c.ask)}.`],
+      };
+      line = pick(lines[id]);
+      flashMood(c, "neutral", 1500);
+      sfx.tool();
+    }
+    render();
+    say(line);
+  }
+
+  // ================= save & continue =================
+  const serItem = (it) => { const { cat, maker, claimedEra, trueEra, lGrid, uvGrid, xGrid, ...rest } = it; return { ...rest, ci: ERAS.indexOf(claimedEra), ti: ERAS.indexOf(trueEra) }; };
+  const deItem = (d) => { const cat = CATS[d.catKey]; const it = { ...d, cat, maker: cat.makers[d.makerIndex], claimedEra: ERAS[d.ci], trueEra: ERAS[d.ti], id: ++uid }; delete it.ci; delete it.ti; return it; };
+  function saveGame() {
+    store.set("appraiser.save", { v: 2, day: S.day, cash: S.cash, tools: S.tools, guides: S.guides, upgrades: S.upgrades, rep: S.rep, stats: S.stats, commissions: S.commissions, stash: S.stash.map(serItem) });
+  }
+  function loadGame() {
+    const d = store.get("appraiser.save", null);
+    if (!d || d.v !== 2) return false;
+    try {
+      newGame();
+      Object.assign(S, { day: d.day, cash: d.cash, tools: d.tools, guides: d.guides, upgrades: d.upgrades, rep: d.rep || 0, stats: d.stats, commissions: d.commissions || [] });
+      S.stash = (d.stash || []).map(deItem);
+      S.commissions.forEach((c) => { uid = Math.max(uid, c.id); });
+      return true;
+    } catch { return false; }
+  }
+
+  // ================= tutorial =================
+  const TUT = [
+    { target: "#speech", text: "Your first customer! Read what they claim about the item, and remember it.", next: true },
+    { target: '[data-tool="loupe"]', text: "Pick up the loupe (or press 1).", done: () => ui.tool === "loupe" },
+    { target: "#itemBox", text: "Move the lens slowly over the item until you find the tiny maker's mark.", done: () => sellerItem() && sellerItem().found.loupe },
+    { target: '[data-tool="catalog"]', text: "Now open the catalog and compare the mark letter by letter. Forgers slip on single letters.", done: () => sellerItem() && sellerItem().found.catalog && $("modal").classList.contains("hidden") },
+    { target: "#scale", text: "Drag the item onto the scale (or click the scale). Genuine pieces weigh what the catalog says.", done: () => sellerItem() && sellerItem().found.weight },
+    { target: "#bOffer", text: "Mark and weight match: it looks genuine! Offer less than the asking price, but not so little that they walk out.", done: () => S.cust >= 1 },
+    { target: "#letters", text: "Collectors send commission letters. Find what they want, deliver it in the evening, and earn cash and reputation. Good luck!", next: true },
+  ];
+  let tutTimer = null;
+  function startTutorial() {
+    S.tut = 0;
+    showTutStep();
+    clearInterval(tutTimer);
+    tutTimer = setInterval(tutTick, 250);
+  }
+  function endTutorial() {
+    S.tut = null;
+    clearInterval(tutTimer);
+    $("coach").classList.add("hidden");
+    document.querySelectorAll(".coach-target").forEach((e) => e.classList.remove("coach-target"));
+    store.set("appraiser.tutDone", true);
+  }
+  function showTutStep() {
+    const step = TUT[S.tut];
+    if (!step) return endTutorial();
+    $("coachText").innerHTML = `<b>${S.tut + 1}/${TUT.length}</b> ${esc(step.text)}`;
+    $("coachNext").classList.toggle("hidden", !step.next);
+    $("coachNext").textContent = S.tut === TUT.length - 1 ? "Got it" : "Next";
+    $("coach").classList.remove("hidden");
+    tutTick();
+  }
+  function tutTick() {
+    if (S.tut == null) return;
+    const step = TUT[S.tut];
+    if (!step) return endTutorial();
+    if (step.done && step.done()) { S.tut++; return showTutStep(); }
+    document.querySelectorAll(".coach-target").forEach((e) => e.classList.remove("coach-target"));
+    const t = document.querySelector(step.target);
+    const coach = $("coach");
+    if (!t || !$("modal").classList.contains("hidden")) { coach.style.visibility = "hidden"; return; }
+    coach.style.visibility = "visible";
+    t.classList.add("coach-target");
+    const r = t.getBoundingClientRect(), cw = coach.offsetWidth, ch = coach.offsetHeight;
+    let top = r.bottom + 14, arrow = "up";
+    if (top + ch > window.innerHeight - 8) { top = r.top - ch - 14; arrow = "down"; }
+    if (top < 8) { top = Math.min(window.innerHeight - ch - 8, r.top + 14); arrow = "none"; }
+    const left = Math.max(8, Math.min(window.innerWidth - cw - 8, r.left + r.width / 2 - cw / 2));
+    coach.style.top = top + "px"; coach.style.left = left + "px";
+    coach.dataset.arrow = arrow;
+    coach.style.setProperty("--ax", `${Math.max(16, Math.min(cw - 16, r.left + r.width / 2 - left))}px`);
+  }
+  $("coachNext").onclick = () => { if (S.tut != null) { S.tut++; showTutStep(); } };
+  $("coachSkip").onclick = endTutorial;
+
 
   // ================= interactive tools =================
   const ui = { tool: null, zone: {}, lastP: null, drag: null, weighing: false };
@@ -900,7 +1151,7 @@
   }
 
   function setClock() {
-    const f = S.customer ? S.cust / PER_DAY : S.evening ? 1.1 : S.cust / PER_DAY;
+    const f = S.customer ? S.cust / perDay() : S.evening ? 1.1 : S.cust / perDay();
     const t = Art.setTime($("backdrop").querySelector("svg"), f, S.paper ? S.paper.weather : "sunny");
     if (t) $("clockLabel").textContent = `🕰 ${t}`;
     $("scene").style.setProperty("--dim", f > 0.8 ? Math.min(0.5, (f - 0.8) * 1.2).toFixed(2) : 0);
@@ -909,9 +1160,10 @@
   // ================= rendering =================
   function renderTop() {
     $("day").textContent = `${S.day}/${DAYS}`;
-    $("cust").textContent = `${Math.min(S.cust + 1, PER_DAY)}/${PER_DAY}`;
+    $("cust").textContent = `${Math.min(S.cust + 1, perDay())}/${perDay()}`;
     $("cash").textContent = money(S.cash);
     $("rent").textContent = money(RENT[S.day - 1]);
+    renderRank();
   }
 
   function renderStash() {
@@ -1012,6 +1264,8 @@
     }
     renderTools();
     renderStash();
+    renderArgue();
+    renderLetters();
     syncButtons();
     setHint();
   }
@@ -1042,9 +1296,9 @@
   }
 
   let toastT;
-  function toast(msg) {
+  function toast(msg, ms = 2600) {
     const t = $("toast"); t.textContent = msg; t.classList.remove("hidden");
-    clearTimeout(toastT); toastT = setTimeout(() => t.classList.add("hidden"), 2600);
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.add("hidden"), ms);
   }
 
   function flyCoins(fromEl, toEl, n = 8) {
@@ -1068,7 +1322,7 @@
 
   // ================= flow =================
   function nextCustomer() {
-    if (S.cust >= PER_DAY) return endDay();
+    if (S.cust >= perDay()) return endDay();
     S.busy = false;
     if (ui.tool) setTool(null);
     resetScale();
@@ -1081,6 +1335,7 @@
     render();
     personEnter();
     say(c.speech);
+    if (S.tut === 0 && S.cust === 0 && S.day === 1 && !tutTimer) startTutorial();
     if (c.kind === "buyer") {
       const match = S.stash.find((i) => !c.want || i.catKey === c.want);
       if (match) setTimeout(() => { if (S.customer === c && !c.selected) selectForBuyer(match.id); }, 1400);
@@ -1154,7 +1409,7 @@
     $("offer").value = q.max ? round10(q.offer * 1.3) : "";
     render();
     if (!q.max) {
-      if (!c.caught) { c.caught = true; c.patience -= 2; }
+      if (!c.caught) { c.caught = true; c.patience -= 2; addRep(-1, "Tried to sell a fake"); }
       sfx.bad();
       if (c.patience <= 0) return leave("A fake? You're trying to sell me a FAKE? I'm telling my friends about this shop!");
       render();
@@ -1170,6 +1425,7 @@
     S.cash += price;
     S.stats.sold++;
     sfx.coin();
+    addRep(1, "Happy customer");
     flyCoins($("person"), $("cashPlaque"), 10);
     flashMood(S.customer, "delighted", 3000);
     const p = price - it.paid;
@@ -1218,14 +1474,15 @@
       S.stash = S.stash.filter((i) => !i.stolen);
       const fine = STOLEN_FINE * stolen.length;
       S.cash -= fine;
+      addRep(-3, "Caught with stolen goods");
       sfx.bad();
       showModal(`<h2>🚓 A detective drops by</h2>
         <p>“Evening. We've traced stolen goods to this shop.”</p>
         ${stolen.map((i) => `<div class="lot"><span class="thumb">${Art.drawItem(i, { thumb: true })}</span><span>${esc(i.cat.label)} engraved “${esc(i.engraving)}”</span><span class="neg">confiscated<br><small>you paid ${money(i.paid)}</small></span></div>`).join("")}
         <div class="row"><span>Fine</span><span class="neg">-${money(fine)}</span></div>
         <div class="btnrow"><button class="primary" id="mGo">Ugh. Fine.</button></div>`);
-      $("mGo").onclick = chooseAuction;
-    } else chooseAuction();
+      $("mGo").onclick = () => deliverCommissions(chooseAuction);
+    } else deliverCommissions(chooseAuction);
   }
 
   function chooseAuction() {
@@ -1279,6 +1536,8 @@
       }
       S.cash += total;
       if (total > 0) sfx.coin();
+      const goodLots = lots.filter((it) => !it.fake && round10(trueValue(it) * (1 - AUCTION_FEE)) - it.paid >= 200).length;
+      if (goodLots) addRep(goodLots, goodLots > 1 ? `${goodLots} great lots` : "A great lot");
       const after = S.cash - rent;
       const summary = `${header}${rows.length ? rows.map((r) => r.replace(" reveal", "")).join("") : "<p class='muted'>Nothing went to auction tonight.</p>"}
         <div class="row"><span>Auction proceeds (after fees)</span><span class="pos">+${money(total)}</span></div>
@@ -1337,6 +1596,10 @@
     S.cust = 0;
     S.evening = false;
     S.paper = makePaper();
+    const cm = refreshCommissions();
+    S.paper.letters = cm;
+    saveGame();
+    renderLetters();
     $("backdrop").innerHTML = Art.drawBackdrop("xMaxYMax");
     setClock();
     renderTop();
@@ -1349,12 +1612,13 @@
     const score = Math.max(0, Math.round(S.cash));
     const isBest = won && score > best;
     if (isBest) store.set("appraiser.best", score);
+    store.set("appraiser.save", null);
     renderTop();
     const owned = Object.keys(S.tools).length - 3 + Object.keys(S.guides).length - 2 + Object.keys(S.upgrades).length;
     showModal(summary + (won
       ? `<h2 style="margin-top:16px">🏆 Ten days in the trade</h2><p>You made it through all ${DAYS} days with <b>${money(score)}</b> in the till.</p>`
       : `<h2 style="margin-top:16px">📦 Shop closed</h2><p>You couldn't make rent on day ${S.day}. The landlord changes the locks.</p>`)
-      + `<p class="muted">Items bought: ${S.stats.bought} · sold to buyers: ${S.stats.sold} · tools, guides and upgrades bought: ${owned}</p>
+      + `<p>Your shop finished as a <b>${RANKS[rankIndex()].name}</b> (${S.rep}★).</p><p class="muted">Items bought: ${S.stats.bought} · sold to buyers: ${S.stats.sold} · tools, guides and upgrades bought: ${owned}</p>
       <p class="muted">${isBest ? "🎉 New personal best!" : `Personal best: ${money(best)}`}</p>
       <div class="btnrow"><button class="primary" id="mAgain">Play again</button></div>`);
     $("mAgain").onclick = () => { hideModal(); start(); };
@@ -1362,17 +1626,23 @@
 
   function intro() {
     const best = store.get("appraiser.best", 0);
+    const saved = store.get("appraiser.save", null);
     showModal(`<h2>◈ Appraiser's Desk</h2>
       <p>You've just opened a tiny antiques counter with ${money(800)}, a loupe, a postal scale and a dog-eared catalog. Survive ${DAYS} days of rising rent.</p>
       <ul class="howto">
         <li><b>Hand tools are free.</b> 🔎 Sweep the <b>loupe</b> over the item to find and read its tiny maker's mark. ⚖️ Drag the item onto the <b>scale</b>. 📖 Check both against the <b>catalog</b>.</li>
         <li><b>Spot forgeries.</b> Fake marks differ by a letter (<i>l</i> for <i>I</i>, <i>0</i> for <i>O</i>, a missing accent), and fakes weigh too much or too little.</li>
         <li><b>Lab tools</b> from the supplier use up a lab test: shine the 🔦 UV lamp to find repairs, drop 🧪 acid on metal, sample with the ⏳ dating kit, or sweep the 🦴 X-ray to look inside.</li>
-        <li><b>Sell</b> to buyers who walk in (they often pay more) or at the evening auction. Read the paper for hot markets and stolen goods.</li>
+        <li><b>Point out what you find.</b> Repairs, wear and reproductions drive the price down. Call out a fake and it drops to scrap, but a wrong accusation insults the seller.</li>
+        <li><b>Sell</b> to buyers or at the evening auction, and fill <b>commission letters</b> from collectors. Good business earns reputation, and a better rank brings more and better customers.</li>
       </ul>
       ${best ? `<p class="muted">Personal best: ${money(best)}</p>` : ""}
-      <div class="btnrow"><button class="primary" id="mStart">Open the shop</button></div>`);
-    $("mStart").onclick = () => { hideModal(); startDay(1); };
+      <div class="btnrow">${saved ? `<button id="mNew">New game</button><button class="primary" id="mCont">Continue: day ${saved.day}, ${money(saved.cash)}</button>` : `<button class="primary" id="mStart">Open the shop</button>`}</div>`);
+    const begin = () => { hideModal(); if (!store.get("appraiser.tutDone", false)) S.tut = 0; startDay(1); };
+    if (saved) {
+      $("mNew").onclick = () => { store.set("appraiser.save", null); begin(); };
+      $("mCont").onclick = () => { if (loadGame()) { hideModal(); renderTop(); renderStash(); renderTools(); startDay(S.day); } else begin(); };
+    } else $("mStart").onclick = begin;
   }
 
   function start() {
@@ -1384,6 +1654,7 @@
     $("speech").textContent = "Welcome! The shop opens soon…";
     $("itemBase").innerHTML = "";
     lastPersonKey = ""; lastBenchKey = "";
+    clearInterval(tutTimer); tutTimer = null; $("coach").classList.add("hidden");
     resetScale();
     renderTop();
     renderStash();
@@ -1403,7 +1674,14 @@
   $("itemBox").addEventListener("pointercancel", onItemUp);
   $("scale").addEventListener("click", () => { if (sellerItem() && !ui.drag) weigh(); });
   setInterval(() => { if (ui.tool === "loupe" && ui.lastP && sellerItem()) checkLoupe(sellerItem(), ui.lastP); }, 120);
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && ui.tool) setTool(null); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && ui.tool) { setTool(null); return; }
+    if (e.target.tagName === "INPUT" || !$("modal").classList.contains("hidden")) return;
+    const id = Object.keys(TOOLS)[Number(e.key) - 1];
+    if (!id) return;
+    const btn = document.querySelector(`[data-tool="${id}"]`);
+    if (btn && !btn.disabled) btn.click();
+  });
 
   function primary() {
     const c = S.customer;

@@ -12,8 +12,29 @@ Open `index.html` in a browser. There's no build step and no dependencies.
 2. **Six customers a day.**
    - **Sellers** bring an item. Inspect it, then haggle. Every lowball costs patience.
    - **Buyers** want something from your stash. Show them an item and negotiate a price. Some buyers spot fakes.
-3. **Evening.** Choose which stash items go to auction (the house keeps 10%). Anything you hold back waits for tomorrow's buyers. Then pay rent.
+3. **Evening.** Deliver any commissions, then choose which stash items go to auction (the house keeps 10%). Anything you hold back waits for tomorrow's buyers. Then pay rent.
 4. **Supplier.** Spend profits on tools, guides and upgrades.
+
+## Haggling with evidence
+
+Everything you discover can be used against the asking price. Once you've found a flaw, a **Point out…** button appears in the deal panel:
+
+- 🛠 **Restoration** (found with UV): about 22% off.
+- 🩹 **Poor condition** (graded by UV): about 13% off.
+- ⏳ **Reproduction** (found with the dating kit): about 45% off.
+- ❌ **"I think it's a fake"**: if you're right, the price collapses to scrap and you gain reputation. If you're wrong, the seller is insulted and you lose reputation. With lab proof (acid or X-ray), the accusation always lands.
+
+## Commissions and reputation
+
+Collectors send **commission letters**, such as *"A genuine Brevik pocket watch"* or *"Any genuine vase made in the 1910s or earlier"*, with a reward and a deadline. You deliver them in the evening before the auction. Collectors check everything: a fake, the wrong maker or a piece that's too young comes back to you and costs reputation.
+
+**Reputation (★)** comes from happy buyers, great auction lots, caught forgeries and filled commissions. You lose it for false accusations, being caught trying to sell fakes, and stolen goods. Your shop rank rises from *Junk Peddler* through *Curio Shop*, *Antiques Dealer* and *Fine Arts House* to *Grand Curator*. Each rank brings perks: more customers a day, better pieces, buyers who pay more, and more commission slots.
+
+## Also
+
+- **Tutorial:** the first customer of a new game walks you through the loupe, catalog, scale and offer. You can skip it.
+- **Save and continue:** the game saves at the start of every day, and the title screen offers *Continue*.
+- **Shortcuts:** keys 1–7 pick up the tools, and Esc puts the current one down.
 
 ## Items (12 categories)
 
