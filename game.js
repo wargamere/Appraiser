@@ -12,6 +12,7 @@
   const round10 = (n) => Math.max(5, Math.round(n / 10) * 10);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = randi(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const fmtWeight = (g) => (g < 10 ? `${g.toFixed(2)} g` : g < 1000 ? `${g.toFixed(1)} g` : `${(g / 1000).toFixed(2)} kg`);
   const Art = window.Art;
 
   const store = {
@@ -37,6 +38,7 @@
     coin: () => { beep(880, 0.07, "triangle"); setTimeout(() => beep(1320, 0.12, "triangle"), 70); },
     bad: () => beep(180, 0.2, "sawtooth", 0.04),
     tool: () => beep(520, 0.05, "square", 0.03),
+    tick: () => beep(1200, 0.02, "square", 0.015),
     gavel: () => { beep(140, 0.12, "square", 0.07); setTimeout(() => beep(90, 0.1, "square", 0.05), 60); },
     find: () => { [660, 880, 1100, 1320].forEach((f, i) => setTimeout(() => beep(f, 0.09, "triangle"), i * 80)); },
     bell: () => { beep(1568, 0.25, "sine", 0.04); setTimeout(() => beep(2093, 0.3, "sine", 0.025), 40); },
@@ -44,104 +46,105 @@
 
   // ================= content =================
   // Makers run from most to least prestigious. The top two can be forged.
+  // g = genuine weight in grams; markSpot = where the mark sits on the 300×300 drawing.
   const CATS = {
     ring: {
       label: "Gem ring", icon: "💍", metal: true, metalKind: "gold", markSpot: [150, 240],
       makers: [
-        { name: "Lavergne", mark: "LAVERGNE PARIS 18K", base: 3600 },
-        { name: "Orsini", mark: "ORSINI 14K", base: 900 },
-        { name: "Sterling", mark: "STERLING 925", base: 85 },
+        { name: "Lavergne", mark: "LAVERGNE PARIS 18K", base: 3600, g: 6.2 },
+        { name: "Orsini", mark: "ORSINI 14K", base: 900, g: 4.8 },
+        { name: "Sterling", mark: "STERLING 925", base: 85, g: 3.9 },
       ],
     },
     coin: {
       label: "Old coin", icon: "🪙", metal: true, metalKind: "gold", markSpot: [150, 232],
       makers: [
-        { name: "Imperial Mint", mark: "IMPERIAL MINT · ONE SOVEREIGN", base: 1900 },
-        { name: "Royal Crown Mint", mark: "ROYAL CROWN · FIVE SHILLINGS", base: 620 },
-        { name: "Common issue", mark: "ONE PENNY", base: 18 },
+        { name: "Imperial Mint", mark: "IMPERIAL MINT · ONE SOVEREIGN", base: 1900, g: 7.99 },
+        { name: "Royal Crown Mint", mark: "ROYAL CROWN · FIVE SHILLINGS", base: 620, g: 28.3 },
+        { name: "Common issue", mark: "ONE PENNY", base: 18, g: 9.4 },
       ],
     },
     vase: {
       label: "Porcelain vase", icon: "🏺", metal: false, markSpot: [150, 262],
       makers: [
-        { name: "Kiyomori Kiln", mark: "KIYOMORI KILN · EST. 1781", base: 3400 },
-        { name: "Delmont Pottery", mark: "DELMONT · HAND PAINTED", base: 850 },
-        { name: "Rowe Ceramics", mark: "ROWE CERAMICS", base: 160 },
-        { name: "Unmarked", mark: "(no maker's mark)", base: 40 },
+        { name: "Kiyomori Kiln", mark: "KIYOMORI KILN · EST. 1781", base: 3400, g: 1850 },
+        { name: "Delmont Pottery", mark: "DELMONT · HAND PAINTED", base: 850, g: 1420 },
+        { name: "Rowe Ceramics", mark: "ROWE CERAMICS", base: 160, g: 980 },
+        { name: "Unmarked", mark: "(no maker's mark)", base: 40, g: 760 },
       ],
     },
     teapot: {
       label: "Silver teapot", icon: "🫖", metal: true, metalKind: "silver", markSpot: [150, 240],
       makers: [
-        { name: "Ashcombe", mark: "ASHCOMBE · STERLING · LION", base: 1900 },
-        { name: "Blythe & Rowe", mark: "BLYTHE & ROWE · SHEFFIELD", base: 460 },
-        { name: "Unmarked plate", mark: "(no maker's mark)", base: 30 },
+        { name: "Ashcombe", mark: "ASHCOMBE · STERLING · LION", base: 1900, g: 720 },
+        { name: "Blythe & Rowe", mark: "BLYTHE & ROWE · SHEFFIELD", base: 460, g: 610 },
+        { name: "Unmarked plate", mark: "(no maker's mark)", base: 30, g: 540 },
       ],
     },
     watch: {
-      label: "Pocket watch", icon: "⌚", metal: true, metalKind: "gold", markSpot: [150, 220],
+      label: "Pocket watch", icon: "⌚", metal: true, metalKind: "gold", markSpot: [150, 136],
       makers: [
-        { name: "Brevik", mark: "BREVIK ✦ GENÈVE", base: 4200 },
-        { name: "Hartwell & Sons", mark: "HARTWELL & SONS · LONDON", base: 1300 },
-        { name: "Calloway", mark: "CALLOWAY WATCH CO.", base: 320 },
-        { name: "Unbranded", mark: "(no maker's mark)", base: 60 },
+        { name: "Brevik", mark: "BREVIK ✦ GENÈVE", base: 4200, g: 94 },
+        { name: "Hartwell & Sons", mark: "HARTWELL & SONS · LONDON", base: 1300, g: 102 },
+        { name: "Calloway", mark: "CALLOWAY WATCH CO.", base: 320, g: 86 },
+        { name: "Unbranded", mark: "(no maker's mark)", base: 60, g: 71 },
       ],
     },
     painting: {
-      label: "Oil painting", icon: "🖼️", metal: false, markSpot: [220, 212],
+      label: "Oil painting", icon: "🖼️", metal: false, markSpot: [214, 216],
       makers: [
-        { name: "A. Verhoeven", mark: "A. Verhoeven", base: 7800 },
-        { name: "M. Castellane", mark: "M. Castellane", base: 2400 },
-        { name: "J. Pike", mark: "J. Pike", base: 300 },
-        { name: "Unknown artist", mark: "(unsigned)", base: 70 },
+        { name: "A. Verhoeven", mark: "A. Verhoeven", base: 7800, g: 3400 },
+        { name: "M. Castellane", mark: "M. Castellane", base: 2400, g: 2900 },
+        { name: "J. Pike", mark: "J. Pike", base: 300, g: 2100 },
+        { name: "Unknown artist", mark: "(unsigned)", base: 70, g: 1700 },
       ],
     },
     book: {
-      label: "Antique book", icon: "📕", metal: false, markSpot: [76, 236],
+      label: "Antique book", icon: "📕", metal: false, markSpot: [156, 226],
       makers: [
-        { name: "Hollis & Grey", mark: "HOLLIS & GREY · FIRST EDITION", base: 2300 },
-        { name: "Penwright Press", mark: "PENWRIGHT PRESS", base: 420 },
-        { name: "Book club edition", mark: "BOOK CLUB EDITION", base: 22 },
+        { name: "Hollis & Grey", mark: "HOLLIS & GREY · FIRST EDITION", base: 2300, g: 1240 },
+        { name: "Penwright Press", mark: "PENWRIGHT PRESS", base: 420, g: 880 },
+        { name: "Book club edition", mark: "BOOK CLUB EDITION", base: 22, g: 520 },
       ],
     },
     camera: {
       label: "Film camera", icon: "📷", metal: false, markSpot: [100, 98],
       makers: [
-        { name: "Zeissler", mark: "ZEISSLER OPTIK · JENA", base: 2600 },
-        { name: "Kodiak", mark: "KODIAK CAMERA CO.", base: 500 },
-        { name: "Brownline", mark: "BROWNLINE SNAPPY", base: 60 },
+        { name: "Zeissler", mark: "ZEISSLER OPTIK · JENA", base: 2600, g: 610 },
+        { name: "Kodiak", mark: "KODIAK CAMERA CO.", base: 500, g: 480 },
+        { name: "Brownline", mark: "BROWNLINE SNAPPY", base: 60, g: 260 },
       ],
     },
     violin: {
       label: "Violin", icon: "🎻", metal: false, markSpot: [172, 176],
       makers: [
-        { name: "P. Guarnelli", mark: "Pietro Guarnelli · Cremona", base: 9000 },
-        { name: "J.T. Marsh", mark: "J.T. MARSH · BRISTOL", base: 1800 },
-        { name: "Student model", mark: "STUDENT MODEL 4/4", base: 120 },
+        { name: "P. Guarnelli", mark: "Pietro Guarnelli · Cremona", base: 9000, g: 398 },
+        { name: "J.T. Marsh", mark: "J.T. MARSH · BRISTOL", base: 1800, g: 432 },
+        { name: "Student model", mark: "STUDENT MODEL 4/4", base: 120, g: 510 },
       ],
     },
     musicbox: {
-      label: "Music box", icon: "🎶", metal: false, markSpot: [150, 205],
+      label: "Music box", icon: "🎶", metal: false, markSpot: [150, 206],
       makers: [
-        { name: "Montclair Frères", mark: "MONTCLAIR FRÈRES · STE-CROIX", base: 2700 },
-        { name: "Albrecht Werke", mark: "ALBRECHT WERKE", base: 650 },
-        { name: "Souvenir box", mark: "SOUVENIR", base: 35 },
+        { name: "Montclair Frères", mark: "MONTCLAIR FRÈRES · STE-CROIX", base: 2700, g: 2600 },
+        { name: "Albrecht Werke", mark: "ALBRECHT WERKE", base: 650, g: 1900 },
+        { name: "Souvenir box", mark: "SOUVENIR", base: 35, g: 450 },
       ],
     },
     sabre: {
-      label: "Cavalry sabre", icon: "⚔️", metal: true, metalKind: "steel", markSpot: [130, 196],
+      label: "Cavalry sabre", icon: "⚔️", metal: true, metalKind: "steel", markSpot: [142, 189],
       makers: [
-        { name: "Kastell", mark: "KASTELL · SOLINGHEIM", base: 2800 },
-        { name: "Fenwick Arms", mark: "FENWICK ARMS · PATTERN 1896", base: 700 },
-        { name: "Theatre prop", mark: "(no maker's mark)", base: 40 },
+        { name: "Kastell", mark: "KASTELL · SOLINGHEIM", base: 2800, g: 1180 },
+        { name: "Fenwick Arms", mark: "FENWICK ARMS · PATTERN 1896", base: 700, g: 1050 },
+        { name: "Theatre prop", mark: "(no maker's mark)", base: 40, g: 620 },
       ],
     },
     globe: {
-      label: "Desk globe", icon: "🌐", metal: false, markSpot: [132, 206],
+      label: "Desk globe", icon: "🌐", metal: false, markSpot: [132, 207],
       makers: [
-        { name: "Halvard & Vane", mark: "HALVARD & VANE · CARTOGRAPHERS", base: 3200 },
-        { name: "Pelling Maps", mark: "PELLING MAPS LTD.", base: 600 },
-        { name: "Schoolroom globe", mark: "SCHOOL SUPPLY CO.", base: 50 },
+        { name: "Halvard & Vane", mark: "HALVARD & VANE · CARTOGRAPHERS", base: 3200, g: 3900 },
+        { name: "Pelling Maps", mark: "PELLING MAPS LTD.", base: 600, g: 2700 },
+        { name: "Schoolroom globe", mark: "SCHOOL SUPPLY CO.", base: 50, g: 1300 },
       ],
     },
   };
@@ -165,23 +168,25 @@
   };
   const guideFor = (catKey) => Object.keys(GUIDES).find((g) => GUIDES[g].cats.includes(catKey));
 
+  // Hand tools are free. Lab tools use up one of the customer's lab tests.
   const TOOLS = {
-    loupe: { icon: "🔎", name: "Loupe", desc: "Maker's mark & engravings", cost: 0 },
-    catalog: { icon: "📖", name: "Catalog", desc: "Genuine mark & price range", cost: 0 },
-    uv: { icon: "🔦", name: "UV lamp", desc: "Condition & hidden repairs", cost: 450 },
-    acid: { icon: "🧪", name: "Acid kit", desc: "Exposes plated fakes", cost: 650 },
-    dating: { icon: "⏳", name: "Dating kit", desc: "Exposes reproductions", cost: 800 },
-    xray: { icon: "🦴", name: "X-ray", desc: "Inner build & hidden contents", cost: 1200 },
+    loupe: { icon: "🔎", name: "Loupe", desc: "Sweep it over the item", cost: 0, hand: true },
+    scale: { icon: "⚖️", name: "Scale", desc: "Drag the item onto it", cost: 0, hand: true },
+    catalog: { icon: "📖", name: "Catalog", desc: "Genuine marks & weights", cost: 0, hand: true },
+    uv: { icon: "🔦", name: "UV lamp", desc: "Repairs glow under it", cost: 450 },
+    acid: { icon: "🧪", name: "Acid kit", desc: "Drop it on metal", cost: 650 },
+    dating: { icon: "⏳", name: "Dating kit", desc: "Sample the true age", cost: 800 },
+    xray: { icon: "🦴", name: "X-ray", desc: "Look inside", cost: 1200 },
   };
 
   const UPGRADES = [
     { id: "hotsheet", name: "Police hot-sheet", desc: "The paper lists full details of stolen goods, and your loupe flags matches.", cost: 300 },
     { id: "display", name: "Display cabinet", desc: "Stash holds 8 items instead of 4.", cost: 500 },
-    { id: "time1", name: "Steady hands", desc: "+1 inspection action per customer.", cost: 600 },
+    { id: "time1", name: "Steady hands", desc: "+1 lab test per customer.", cost: 600 },
     { id: "tongue", name: "Silver tongue", desc: "Sellers accept ~8% less, buyers pay ~8% more, +1 patience all round.", cost: 800 },
-    { id: "loupe10", name: "Jeweler's loupe 10×", desc: "The loupe flags marks that look forged.", cost: 900 },
+    { id: "loupe10", name: "Jeweler's loupe 10×", desc: "When you read a mark, the loupe flags ones that look forged.", cost: 900 },
     { id: "contacts", name: "Auction contacts", desc: "Better bidders: +12% on auction prices.", cost: 1000 },
-    { id: "time2", name: "Workshop assistant", desc: "Another +1 inspection action per customer.", cost: 1500, needs: "time1" },
+    { id: "time2", name: "Workshop assistant", desc: "Another +1 lab test per customer.", cost: 1500, needs: "time1" },
   ];
 
   const ERAS = [
@@ -253,13 +258,14 @@
   const PER_DAY = 6;
   const AUCTION_FEE = 0.1;
   const STOLEN_FINE = 200;
+  const LENS_ZOOM = 2.6;
 
   const TIPS = [
     "Forgers slip on single letters. Compare marks with the catalog character by character.",
+    "Weigh everything. Fakes are usually too light or too heavy for the maker.",
     "Fast talkers carry the most fakes and reproductions. Attic clearers carry the bargains.",
     "Buyers usually pay more than the auction house, but they might spot your fakes.",
-    "An unknown maker? Read the mark with the loupe, then look it up in the catalog.",
-    "The X-ray scanner sometimes finds things hidden inside furniture, books and instruments.",
+    "Sweep the X-ray over furniture, books and instruments. Things get hidden inside.",
     "A reproduction looks right but is younger than claimed. Only a dating kit proves it.",
     "Hot categories sell for much more. Check the market column before you haggle.",
   ];
@@ -285,10 +291,10 @@
   function newGame() {
     S = {
       day: 1, cust: 0, cash: 800,
-      tools: { loupe: true, catalog: true },
+      tools: { loupe: true, scale: true, catalog: true },
       guides: { jewelry: true, silver: true },
-      upgrades: {}, notebook: {},
-      stash: [], customer: null, uvOn: false, paper: null, busy: false,
+      upgrades: {},
+      stash: [], customer: null, paper: null, busy: false, evening: false,
       stats: { bought: 0, sold: 0 },
     };
   }
@@ -300,7 +306,7 @@
   function trueValue(it) {
     if (it.fake) return it.fakeValue;
     let v = it.maker.base * it.trueEra.mult * condF(it.cond) * (it.restored ? 0.55 : 1);
-    if (it.treasure && it.found.xray) v += it.treasure.value;
+    if (it.treasure && it.found.treasure) v += it.treasure.value;
     return v;
   }
   const market = (catKey) => (S.paper && S.paper.market[catKey]) || 1;
@@ -355,6 +361,8 @@
     return "heir";
   }
 
+  const innerPoint = () => ({ x: rand(118, 182), y: rand(118, 182) });
+
   function makeItem(catKey, type, opts = {}) {
     const cat = CATS[catKey], T = TYPES[type];
     let mi;
@@ -378,12 +386,15 @@
       engraving: opts.engraving || (chance(0.25) ? `To ${initials()}` : null),
       stolen: !!opts.stolen,
       palette: Art.palette(), seed: Math.random(),
-      found: {}, paid: 0,
+      found: {}, paid: 0, seen: {},
       buyerNotices: chance(0.6),
     };
     it.mark = fake ? forgeMark(maker.mark) : maker.mark;
+    it.weight = maker.g * (fake ? (chance(0.5) ? rand(0.72, 0.88) : rand(1.12, 1.25)) : 1 + rand(-0.02, 0.02));
     it.fakeValue = claimedValue(it) * rand(0.02, 0.06);
-    it.restorePatches = it.restored ? Array.from({ length: randi(1, 3) }, () => ({ x: rand(100, 200), y: rand(100, 200), r: rand(14, 26) })) : [];
+    it.restorePatches = it.restored ? Array.from({ length: randi(1, 3) }, () => ({ ...innerPoint(), r: rand(12, 22) })) : [];
+    it.internals = Array.from({ length: randi(2, 3) }, () => ({ ...innerPoint(), r: rand(-40, 40) }));
+    it.treasurePos = it.treasure ? innerPoint() : null;
     it.scratches = Array.from({ length: Math.round((1 - cond) * 14) }, () => {
       const x = rand(90, 210), y = rand(80, 220), a = rand(0, Math.PI), l = rand(10, 34);
       return [x, y, x + Math.cos(a) * l, y + Math.sin(a) * l];
@@ -454,119 +465,392 @@
   }
 
   // ================= notes / knowledge =================
-  const refKey = (it) => `${it.catKey}:${it.maker.name}`;
   const hasGuide = (catKey) => !!S.guides[guideFor(catKey)];
-  const makerKnown = (it) => it.knowsMaker || it.found.loupe;
-  const isHot = (it) => { const st = S.paper && S.paper.stolen; return has("hotsheet") && st && it.engraving === st.engraving && it.catKey === st.catKey; };
+  const hasMark = (it) => !it.mark.startsWith("(");
+  const isHot = (it) => { const st = S.paper && S.paper.stolen; return has("hotsheet") && st && it.found.engr && it.engraving === st.engraving && it.catKey === st.catKey; };
+  const weightRange = (m) => `${fmtWeight(m.g * 0.97)} – ${fmtWeight(m.g * 1.03)}`;
 
   function itemNotes(it, { forSale = false } = {}) {
     const out = [];
     const wear = it.scratches.length;
+    const f = it.found;
     if (!forSale) out.push({ cls: "", html: `<b>First look:</b> ${wear > 8 ? "Heavily worn." : wear > 3 ? "Some visible wear." : "Looks clean."}` });
-    if (it.found.loupe) {
-      out.push({ cls: "", html: `<b>Mark reads:</b><br><span class="mark">${esc(it.mark)}</span>${it.engraving ? `<br><b>Engraved:</b> <i>“${esc(it.engraving)}”</i>` : ""}` });
+    if (f.loupe) {
+      out.push({ cls: "", html: hasMark(it) ? `<b>Mark reads:</b><br><span class="mark">${esc(it.mark)}</span>` : `<b>Loupe:</b> no maker's mark anywhere on it.` });
       if (has("loupe10") && it.fake) out.push({ cls: "bad", html: "The 10× loupe shows uneven engraving. This mark looks <b>forged</b>." });
       else if (has("loupe10") && it.makerIndex <= 1) out.push({ cls: "good", html: "The engraving is crisp and consistent." });
+    }
+    if (f.engr) {
+      out.push({ cls: "", html: `<b>Engraved:</b> <i>“${esc(it.engraving)}”</i>` });
       if (isHot(it)) out.push({ cls: "bad", html: "🚨 <b>Matches the police hot-sheet!</b> This item is stolen." });
     }
-    if (it.found.uv) out.push({ cls: it.restored ? "bad" : "good", html: `<b>Condition:</b> ${grade(it.cond)}<br>${it.restored ? "Glowing patches under UV mean it's been <b>restored</b>. Collectors pay less." : "No restoration under UV."}` });
-    if (it.found.acid) {
-      const kind = it.cat.metalKind;
-      const ok = { gold: "Solid gold. It passes the acid test.", silver: "Solid sterling silver. It passes.", steel: "Period carbon steel with a fold pattern. Passes." }[kind];
-      const lowOk = { gold: "Base alloy, as expected for this piece.", silver: "Silver plate over copper, as expected.", steel: "Modern stamped steel, as expected." }[kind];
-      if (it.fake) out.push({ cls: "bad", html: "🧪 <b>Plated base metal!</b> The acid eats straight through. This is a <b>fake</b>." });
-      else out.push({ cls: "good", html: `🧪 ${it.makerIndex <= 1 ? ok : lowOk}` });
+    if (f.weight) out.push({ cls: "", html: `<b>Weight:</b> ${fmtWeight(it.weight)}` });
+    if (f.uv) {
+      out.push({ cls: "", html: `<b>Condition:</b> ${grade(it.cond)}` });
+      if (it.seen.patch) out.push({ cls: "bad", html: "🔦 Patches glow under UV, so it's been <b>restored</b>. Collectors pay less." });
+      else if (f.uvClear) out.push({ cls: "good", html: "🔦 No repairs glow anywhere under UV." });
     }
-    if (it.found.dating) {
+    if (f.acid) {
+      const kind = it.cat.metalKind;
+      const ok = { gold: "Solid gold. It passes the acid test.", silver: "Solid sterling silver. It passes.", steel: "Period carbon steel. It passes." }[kind];
+      const lowOk = { gold: "Base alloy, as expected for this piece.", silver: "Silver plate over copper, as expected.", steel: "Modern stamped steel, as expected." }[kind];
+      out.push(it.fake ? { cls: "bad", html: "🧪 <b>Plated base metal!</b> The acid eats straight through. This is a <b>fake</b>." } : { cls: "good", html: `🧪 ${it.makerIndex <= 1 ? ok : lowOk}` });
+    }
+    if (f.dating) {
       out.push(it.repro
         ? { cls: "bad", html: `⏳ Materials date to the <b>${it.trueEra.name}</b>, not the ${it.claimedEra.name}. It's a <b>reproduction</b>.` }
         : { cls: "good", html: `⏳ Materials date to the ${it.trueEra.name}, as claimed.` });
     }
-    if (it.found.xray) {
-      if (it.fake) out.push({ cls: "bad", html: "🦴 <b>Modern staples and glue inside.</b> The build is all wrong. This is a <b>fake</b>." });
-      else out.push({ cls: "good", html: "🦴 The internal construction is consistent with the period." });
-      if (it.treasure) out.push({ cls: "good", html: `✨ <b>Hidden inside:</b> ${esc(it.treasure.name)} (worth about ${money(it.treasure.value)})!` });
+    if (f.xstruct) out.push(it.fake ? { cls: "bad", html: "🦴 <b>Modern staples inside!</b> This is a <b>fake</b>." } : { cls: "good", html: "🦴 Old wooden pegs and joints inside, consistent with the period." });
+    if (f.treasure) out.push({ cls: "good", html: `✨ <b>Hidden inside:</b> ${esc(it.treasure.name)} (worth about ${money(it.treasure.value)})!` });
+    else if (f.xclear) out.push({ cls: "", html: "🦴 Nothing hidden inside." });
+    if (f.catalog && hasGuide(it.catKey)) {
+      const ref = it.cat.makers[it.makerIndex];
+      if (it.knowsMaker || f.loupe) out.push({ cls: "", html: `<b>Catalog: ${esc(ref.name)}</b><br>Genuine mark: <span class="mark">${esc(ref.mark)}</span><br>Weight ${weightRange(ref)} · <b>${money(ref.base * it.claimedEra.mult * 0.48)} – ${money(ref.base * it.claimedEra.mult)}</b> <small>(${it.claimedEra.name})</small>` });
     }
-    const key = refKey(it);
-    if ((it.found.catalog || S.notebook[key]) && makerKnown(it) && hasGuide(it.catKey)) {
-      const em = it.claimedEra.mult;
-      const lo = round10(it.maker.base * em * 0.48), hi = round10(it.maker.base * em);
-      const note = S.notebook[key] && !it.found.catalog ? " <small>(from your notebook)</small>" : "";
-      out.push({ cls: "", html: `<b>Catalog: ${esc(it.maker.name)}, ${it.claimedEra.name}</b>${note}<br>Genuine mark:<br><span class="mark">${esc(it.maker.mark)}</span><br>Value if genuine: <b>${money(lo)} – ${money(hi)}</b> <small>(poor → mint)</small>` });
-    }
-    if (forSale && !out.length) out.push({ cls: "", html: "You never inspected this one closely." });
+    if (forSale && out.length === 0) out.push({ cls: "", html: "You never inspected this one closely." });
     const m = market(it.catKey);
     if (m !== 1) out.push({ cls: m > 1 ? "good" : "bad", html: `📰 ${esc(it.cat.label)}s are ${m > 1 ? "hot" : "cold"} today (×${m.toFixed(2)}).` });
     return out;
   }
 
   function knownFlags(it) {
-    const f = [];
-    if ((it.found.acid || it.found.xray) && it.fake) f.push("❌ fake");
-    else if (has("loupe10") && it.found.loupe && it.fake) f.push("⚠️ forged?");
-    if (it.found.uv && it.restored) f.push("🛠 restored");
-    if (it.found.dating && it.repro) f.push("⏳ repro");
-    if (it.found.xray && it.treasure) f.push("✨ treasure");
-    if (isHot(it)) f.push("🚨 stolen");
-    return f;
+    const fl = [];
+    if ((it.found.acid || it.found.xstruct) && it.fake) fl.push("❌ fake");
+    else if (has("loupe10") && it.found.loupe && it.fake) fl.push("⚠️ forged?");
+    if (it.seen.patch) fl.push("🛠 restored");
+    if (it.found.dating && it.repro) fl.push("⏳ repro");
+    if (it.found.treasure) fl.push("✨ treasure");
+    if (isHot(it)) fl.push("🚨 stolen");
+    return fl;
   }
 
-  // ================= tool use =================
+  // ================= interactive tools =================
+  const ui = { tool: null, zone: {}, lastP: null, drag: null, weighing: false };
+  const sellerItem = () => { const c = S.customer; return c && c.kind === "seller" ? c.item : null; };
+  const benchItem = () => { const c = S.customer; if (!c) return null; return c.kind === "seller" ? c.item : S.stash.find((i) => i.id === c.selected) || null; };
+
   function toolState(id) {
     const c = S.customer;
-    if (!S.tools[id]) return { ok: false, why: `🔒 ${money(TOOLS[id].cost)}` };
-    if (!c || c.kind !== "seller") return { ok: false, why: TOOLS[id].desc };
-    const it = c.item;
-    if (it.found[id]) return { ok: false, why: "Done", done: true };
-    if (id === "acid" && !it.cat.metal) return { ok: false, why: "Metal items only" };
-    if (id === "xray" && it.cat.metal) return { ok: false, why: "Non-metal only" };
+    const t = TOOLS[id];
+    if (!S.tools[id]) return { ok: false, why: `🔒 ${money(t.cost)}`, locked: true };
+    if (!c || S.busy) return { ok: false, why: t.desc };
     if (id === "catalog") {
-      if (!hasGuide(it.catKey)) return { ok: false, why: `Needs “${GUIDES[guideFor(it.catKey)].name}”` };
-      if (!makerKnown(it)) return { ok: false, why: "Unknown maker: loupe first" };
-      if (S.notebook[refKey(it)]) return { ok: true, why: "In notebook (free)", free: true };
+      const it = benchItem();
+      if (!it) return { ok: false, why: t.desc };
+      if (!hasGuide(it.catKey)) return { ok: false, why: `Needs the ${GUIDES[guideFor(it.catKey)].name} guide` };
+      return { ok: true, why: t.desc };
     }
-    if (c.time <= 0) return { ok: false, why: "Out of time" };
-    return { ok: true, why: TOOLS[id].desc };
+    if (c.kind !== "seller") return { ok: false, why: t.desc };
+    const it = c.item;
+    if (id === "loupe") return { ok: true, why: it.found.loupe ? "Mark read ✓" : t.desc, done: it.found.loupe };
+    if (id === "scale") return { ok: !ui.weighing, why: it.found.weight ? fmtWeight(it.weight) : t.desc, done: it.found.weight };
+    if (id === "acid" && !it.cat.metal) return { ok: false, why: "Metal items only" };
+    if (id === "acid" || id === "dating") {
+      if (it.found[id]) return { ok: false, why: "Done", done: true };
+      if (c.time <= 0) return { ok: false, why: "No lab tests left" };
+      return { ok: true, why: t.desc };
+    }
+    if (id === "uv" || id === "xray") {
+      if (it[id + "Paid"]) return { ok: true, why: "Paid, keep scanning", done: id === "uv" ? it.found.uvClear || it.seen.patch : it.found.xclear || it.found.treasure };
+      if (c.time <= 0) return { ok: false, why: "No lab tests left" };
+      return { ok: true, why: t.desc };
+    }
+    return { ok: true, why: t.desc };
   }
 
-  function fx(cls, opts = {}) {
+  const HINTS = {
+    none: "Pick a tool below, or drag the item onto the scale.",
+    loupe: "Move the loupe slowly over the item to find and read its marks.",
+    uv: "Sweep the UV beam over the whole item. Repairs glow green.",
+    xray: "Sweep the X-ray over the item to look inside.",
+    acid: "Click a spot on the item to apply a drop of acid.",
+    dating: "Click a spot on the item to take a tiny sample.",
+    buyer: "Click an item on your stash shelf to show the buyer.",
+  };
+  function setHint() {
+    const c = S.customer;
+    let h = "";
+    if (c && !S.busy) h = c.kind === "buyer" ? (c.selected ? "" : HINTS.buyer) : HINTS[ui.tool || "none"];
+    if (ui.tool && window.matchMedia("(hover: hover)").matches) h += " Press Esc to put it down.";
+    $("benchHint").textContent = h;
+  }
+
+  function setTool(id) {
+    const c = S.customer;
+    const it = sellerItem();
+    if (id === ui.tool) id = null;
+    if (id && (!it || S.busy || ui.weighing)) return;
+    if (id === "uv" || id === "xray") {
+      if (!it[id + "Paid"]) {
+        if (c.time <= 0) { toast("No lab tests left for this customer."); sfx.bad(); return; }
+        c.time--; it[id + "Paid"] = true;
+        if (id === "uv") it.found.uv = true;
+      }
+    }
+    if ((id === "acid" || id === "dating") && c.time <= 0) { toast("No lab tests left for this customer."); sfx.bad(); return; }
+    ui.tool = id;
+    ui.zone = {};
+    const bench = $("bench");
+    ["loupe", "uv", "xray", "acid", "dating"].forEach((t) => bench.classList.toggle("tool-" + t, id === t));
+    bench.classList.toggle("uv-on", id === "uv");
+    bench.classList.toggle("xray-on", id === "xray");
+    $("lens").classList.toggle("hidden", id !== "loupe");
+    $("lens").style.visibility = "hidden";
+    $("beam").className = "beam " + (id === "uv" ? "uv" : id === "xray" ? "xray" : "hidden");
+    $("beam").style.visibility = "hidden";
+    $("itemUV").innerHTML = id === "uv" ? Art.drawItem(it, { mode: "uv" }) : "";
+    $("itemX").innerHTML = id === "xray" ? Art.drawItem(it, { mode: "xray" }) : "";
+    $("itemUV").style.clipPath = $("itemX").style.clipPath = "circle(0 at 50% 50%)";
+    if (id === "loupe") {
+      $("lensInner").innerHTML = Art.drawItem(it, { mode: "lens" });
+      const r = $("itemBox").getBoundingClientRect();
+      $("lensInner").style.width = r.width + "px"; $("lensInner").style.height = r.height + "px";
+    }
+    if (id) sfx.tool();
+    setHint();
+    renderTools();
+    renderNotes(it ? itemNotes(it) : []);
+  }
+
+  function svgPoint(cx, cy) {
+    const r = $("itemBox").getBoundingClientRect();
+    return { x: ((cx - r.left) / r.width) * 300, y: ((cy - r.top) / r.height) * 300, rx: cx - r.left, ry: cy - r.top, w: r.width };
+  }
+  function cover(it, key, x, y) {
+    if (x < 90 || x >= 210 || y < 90 || y >= 210) return 0;
+    it[key] = it[key] || new Set();
+    it[key].add(Math.floor((x - 90) / 20) * 6 + Math.floor((y - 90) / 20));
+    return it[key].size;
+  }
+  function dwell(key, inZone, fn) {
+    const now = performance.now();
+    if (!inZone) { ui.zone[key] = 0; return; }
+    if (!ui.zone[key]) ui.zone[key] = now;
+    else if (now - ui.zone[key] > 280) { ui.zone[key] = 0; fn(); }
+  }
+
+  function fxAt(cls, rx, ry, opts = {}) {
     const el = document.createElement("div");
     el.className = "fx " + cls;
+    el.style.left = rx + "px"; el.style.top = ry + "px";
     Object.entries(opts.style || {}).forEach(([k, v]) => el.style.setProperty(k, v));
-    $("stage").appendChild(el);
+    if (opts.text) el.textContent = opts.text;
+    $("itemBox").appendChild(el);
     setTimeout(() => el.remove(), opts.ms || 1400);
-    return el;
+  }
+  const svgToBox = (x, y) => { const r = $("itemBox").getBoundingClientRect(); return [(x / 300) * r.width, (y / 300) * r.height]; };
+
+  function discovered(it, msg, x, y) {
+    sfx.find();
+    if (msg) toast(msg);
+    if (x != null) { const [bx, by] = svgToBox(x, y); fxAt("fx-spark", bx, by, { ms: 800 }); }
+    renderNotes(itemNotes(it));
+    renderTools();
+    renderStash();
   }
 
-  function useTool(id) {
-    const c = S.customer;
-    const st = toolState(id);
-    if (!st.ok || S.busy) return;
-    const it = c.item;
-    if (!st.free) c.time--;
-    it.found[id] = true;
-    if (id === "catalog") S.notebook[refKey(it)] = true;
-    if (id === "uv") S.uvOn = true;
-    render();
-    if (id === "xray") {
-      const stg = $("stage"); stg.classList.add("xraying"); fx("fx-xray");
-      setTimeout(() => stg.classList.remove("xraying"), 1300);
+  function checkLoupe(it, P) {
+    const [mx, my] = it.cat.markSpot;
+    const rot = it.catKey === "sabre" ? -28 : it.catKey === "globe" ? -8 : 0;
+    const rad = (-rot * Math.PI) / 180;
+    const dx = P.x - mx, dy = P.y - my;
+    const lx = dx * Math.cos(rad) - dy * Math.sin(rad), ly = dx * Math.sin(rad) + dy * Math.cos(rad);
+    if (hasMark(it) && !it.found.loupe) dwell("mark", Math.abs(lx) < it.mark.length * 0.9 + 4 && Math.abs(ly) < 8, () => {
+      it.found.loupe = true;
+      $("lens").classList.add("found"); setTimeout(() => $("lens").classList.remove("found"), 700);
+      discovered(it, "You read the maker's mark.", mx, my);
+    });
+    if (it.engraving && !it.found.engr) {
+      const [ex, ey] = Art.engravingSpot(it);
+      const ex2 = P.x - ex, ey2 = P.y - ey;
+      const lx2 = ex2 * Math.cos(rad) - ey2 * Math.sin(rad), ly2 = ex2 * Math.sin(rad) + ey2 * Math.cos(rad);
+      dwell("engr", Math.abs(lx2) < 14 && Math.abs(ly2) < 7, () => { it.found.engr = true; discovered(it, "There's an engraving!", ex, ey); });
     }
-    if (id === "acid") {
-      fx("fx-drop", { ms: 700 });
+    const n = cover(it, "lGrid", P.x, P.y);
+    if (!hasMark(it) && !it.found.loupe && n >= 16) { it.found.loupe = true; discovered(it, "No maker's mark anywhere on it."); }
+  }
+
+  function checkBeam(it, P, R, kind) {
+    const Rs = (R / P.w) * 300;
+    if (kind === "uv") {
+      it.restorePatches.forEach((q) => {
+        if (!it.seen.patch && Math.hypot(P.x - q.x, P.y - q.y) < Rs * 0.7 + q.r * 0.4) { it.seen.patch = true; discovered(it, "A patch glows under UV. This piece has been restored!", q.x, q.y); }
+      });
+      const n = cover(it, "uvGrid", P.x, P.y);
+      if (!it.seen.patch && !it.found.uvClear && n >= 18) { it.found.uvClear = true; discovered(it, "No repairs glow anywhere."); }
+    } else {
+      if (!it.found.xstruct && it.internals.some((q) => Math.hypot(P.x - q.x, P.y - q.y) < Rs * 0.65)) {
+        it.found.xstruct = true;
+        if (it.fake) discovered(it, "Modern staples inside. It's a fake!"); else { sfx.tool(); renderNotes(itemNotes(it)); }
+      }
+      if (it.treasurePos && !it.found.treasure && Math.hypot(P.x - it.treasurePos.x, P.y - it.treasurePos.y) < Rs * 0.6) {
+        it.found.treasure = true;
+        discovered(it, `Something is hidden inside: ${it.treasure.name}!`, it.treasurePos.x, it.treasurePos.y);
+        renderBench(it, true);
+      }
+      const n = cover(it, "xGrid", P.x, P.y);
+      if (!it.found.treasure && !it.found.xclear && n >= 18) { it.found.xclear = true; renderNotes(itemNotes(it)); renderTools(); }
+    }
+  }
+
+  function onBenchMove(e) {
+    const t = ui.tool;
+    const it = sellerItem();
+    if (!t || !it) return;
+    const bm = $("benchMain").getBoundingClientRect();
+    const P = svgPoint(e.clientX, e.clientY);
+    ui.lastP = P;
+    const touch = e.pointerType === "touch";
+    if (t === "loupe") {
+      const lens = $("lens");
+      const L = lens.offsetWidth;
+      const oy = touch ? L * 0.7 : 0;
+      lens.style.visibility = "visible";
+      lens.style.transform = `translate(${e.clientX - bm.left - L / 2}px, ${e.clientY - bm.top - L / 2 - oy}px)`;
+      $("lensInner").style.transform = `translate(${L / 2 - P.rx * LENS_ZOOM}px, ${L / 2 - P.ry * LENS_ZOOM}px) scale(${LENS_ZOOM})`;
+      checkLoupe(it, P);
+    } else if (t === "uv" || t === "xray") {
+      const R = P.w * 0.17;
+      const beam = $("beam");
+      beam.style.visibility = "visible";
+      beam.style.width = beam.style.height = 2 * R + "px";
+      beam.style.transform = `translate(${e.clientX - bm.left - R}px, ${e.clientY - bm.top - R}px)`;
+      (t === "uv" ? $("itemUV") : $("itemX")).style.clipPath = `circle(${R}px at ${P.rx}px ${P.ry}px)`;
+      const main = $("benchMain");
+      main.style.setProperty("--bx", `${e.clientX - bm.left}px`);
+      main.style.setProperty("--by", `${e.clientY - bm.top}px`);
+      main.style.setProperty("--br", `${R * 1.25}px`);
+      checkBeam(it, P, R, t);
+    }
+  }
+  function onBenchLeave() {
+    $("lens").style.visibility = "hidden";
+    $("beam").style.visibility = "hidden";
+    $("itemUV").style.clipPath = $("itemX").style.clipPath = "circle(0 at 50% 50%)";
+    $("benchMain").style.setProperty("--br", "0px");
+  }
+
+  function applySample(e) {
+    const c = S.customer, it = sellerItem(), t = ui.tool;
+    if (!it || (t !== "acid" && t !== "dating")) return;
+    if (c.time <= 0) { toast("No lab tests left for this customer."); return; }
+    const P = svgPoint(e.clientX, e.clientY);
+    c.time--;
+    if (t === "acid") {
+      fxAt("fx-drop", P.rx, P.ry, { ms: 600 });
       setTimeout(() => {
-        for (let i = 0; i < 12; i++) fx("fx-fizz", { ms: 1100, style: { background: it.fake ? "#ff6a4a" : "#9dff7a", "--dx": `${rand(-60, 60)}px`, "--dy": `${rand(-90, -20)}px`, "animation-delay": `${i * 30}ms` } });
-      }, 550);
+        const col = it.fake ? "#ff6a4a" : "#9dff7a";
+        fxAt("fx-stain", P.rx, P.ry, { ms: 4000, style: { background: `radial-gradient(circle, ${col}aa, transparent 70%)` } });
+        for (let i = 0; i < 12; i++) fxAt("fx-fizz", P.rx, P.ry, { ms: 1100, style: { background: col, "--dx": `${rand(-50, 50)}px`, "--dy": `${rand(-80, -15)}px`, "animation-delay": `${i * 30}ms` } });
+        it.found.acid = true;
+        if (it.fake) sfx.bad(); else sfx.tool();
+        renderNotes(itemNotes(it)); renderTools(); renderStash();
+      }, 480);
+    } else {
+      fxAt("fx-hourglass", P.rx, P.ry, { ms: 1150, text: "⏳" });
+      setTimeout(() => { it.found.dating = true; sfx.tool(); renderNotes(itemNotes(it)); renderTools(); renderStash(); }, 900);
     }
-    if (id === "loupe") setTimeout(() => { if (S.customer === c && !it.lensMini && !it.lensPinned) { it.lensMini = true; renderStage(it); } }, 3200);
-    if (id === "dating") fx("fx-hourglass", { ms: 1200 }).textContent = "⏳";
-    if (id === "catalog") fx("fx-page", { ms: 1000 }).textContent = "📖";
-    if (id === "xray" && it.treasure) { setTimeout(() => { sfx.find(); toast(`X-ray: something is hidden inside! (${it.treasure.name})`); }, 900); }
-    else sfx.tool();
+    setTool(null);
+  }
+
+  // ----- dragging onto the scale -----
+  function onItemDown(e) {
+    if (ui.tool === "acid" || ui.tool === "dating") { applySample(e); return; }
+    if (ui.tool || ui.weighing || S.busy || !sellerItem()) return;
+    ui.drag = { x: e.clientX, y: e.clientY, ghost: null, id: e.pointerId };
+    $("itemBox").setPointerCapture(e.pointerId);
+  }
+  function onItemMove(e) {
+    const d = ui.drag;
+    if (!d) return;
+    if (!d.ghost && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) {
+      d.ghost = document.createElement("div");
+      d.ghost.className = "drag-ghost";
+      d.ghost.innerHTML = Art.drawItem(sellerItem(), { thumb: true });
+      document.body.appendChild(d.ghost);
+      $("itemBox").classList.add("away");
+    }
+    if (d.ghost) {
+      d.ghost.style.left = e.clientX + "px"; d.ghost.style.top = e.clientY + "px";
+      $("scale").classList.toggle("target", overScale(e));
+    }
+  }
+  function overScale(e) { const r = $("scale").getBoundingClientRect(); return e.clientX > r.left && e.clientX < r.right && e.clientY > r.top - 40 && e.clientY < r.bottom; }
+  function onItemUp(e) {
+    const d = ui.drag;
+    if (!d) return;
+    ui.drag = null;
+    $("scale").classList.remove("target");
+    if (d.ghost) {
+      d.ghost.remove();
+      if (overScale(e)) weigh(); else $("itemBox").classList.remove("away");
+    }
+  }
+
+  function weigh() {
+    const it = sellerItem();
+    if (!it || ui.weighing || S.busy) return;
+    if (ui.tool) setTool(null);
+    ui.weighing = true;
+    $("itemBox").classList.add("away");
+    $("scaleItem").innerHTML = Art.drawItem(it, { thumb: true });
+    const w = it.weight;
+    const frac = Math.min(1, Math.log10(1 + w) / Math.log10(1 + 6000));
+    const needle = document.getElementById("scale-needle");
+    needle.style.transform = `rotate(${-120 + 240 * frac}deg)`;
+    const read = document.getElementById("scale-read");
+    const t0 = performance.now();
+    const step = () => {
+      const k = Math.min(1, (performance.now() - t0) / 1300);
+      const jitter = k < 1 ? 1 + Math.sin(k * 30) * (1 - k) * 0.25 : 1;
+      read.textContent = fmtWeight(w * k * jitter);
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+    sfx.tick();
+    setTimeout(() => { it.found.weight = true; sfx.tool(); renderNotes(itemNotes(it)); renderTools(); }, 1350);
+    setTimeout(() => {
+      $("scaleItem").innerHTML = "";
+      needle.style.transform = "rotate(-120deg)";
+      $("itemBox").classList.remove("away");
+      ui.weighing = false;
+      renderTools();
+    }, 2600);
+  }
+  function resetScale() {
+    $("scaleItem").innerHTML = "";
+    const needle = document.getElementById("scale-needle");
+    if (needle) needle.style.transform = "rotate(-120deg)";
+    const read = document.getElementById("scale-read");
+    if (read) read.textContent = "— g";
+    $("itemBox").classList.remove("away");
+    ui.weighing = false;
+  }
+
+  // ----- catalog book -----
+  function openCatalog() {
+    const it = benchItem();
+    if (!it) return;
+    const g = guideFor(it.catKey);
+    if (!S.guides[g]) { toast(`You need the “${GUIDES[g].name}” guide from the supplier.`); return; }
+    if (S.customer.kind === "seller") it.found.catalog = true;
+    const era = it.claimedEra;
+    const tiers = ["Prestige", "Fine", "Common", "Plain"];
+    const entries = it.cat.makers.map((m, i) => `<div class="cat-entry">
+      <div class="cat-tier">${tiers[i]}</div><div class="cat-name">${esc(m.name)}</div>
+      <span class="mark">${esc(m.mark)}</span>
+      <div class="meta">⚖️ ${weightRange(m)}<br>💰 ${money(m.base * era.mult * 0.48)} – ${money(m.base * era.mult)} <small>(${era.name}, poor → mint)</small></div></div>`).join("");
+    $("modalCard").classList.add("book");
+    showModal(`<div class="cat-head"><h2>📖 ${esc(GUIDES[g].name)}</h2><span class="muted">${it.cat.icon} ${esc(it.cat.label)}s</span></div>
+      <p class="muted">Compare marks letter by letter. Genuine pieces weigh within the listed range.</p>
+      <div class="cat-grid">${entries}</div>
+      <div class="btnrow"><button class="primary" id="mCat">Close the catalog</button></div>`);
+    $("mCat").onclick = () => { hideModal(); renderNotes(S.customer && S.customer.kind === "seller" ? itemNotes(it) : notesForSale(it)); renderTools(); };
   }
 
   // ================= scene rendering =================
-  let lastPersonKey = "", lastStageKey = "";
+  let lastPersonKey = "", lastBenchKey = "";
   function moodOf(c) {
     if (c.flash) return c.flash;
     const r = c.patience / c.maxPatience;
@@ -600,32 +884,19 @@
     sfx.bell();
   }
 
-  function lensHTML(it) {
-    const [mx, my] = it.cat.markSpot;
-    const below = my < 150;
-    const left = Math.max(30, Math.min(70, (mx / 300) * 100));
-    const top = (my / 300) * 100;
-    return `<div class="lens${it.lensMini ? " mini" : ""}" id="lens" title="Click the lens to open or fold it" style="left:${left}%;top:${top}%;transform:translate(-50%, ${below ? "18%" : "-112%"})">
-      <span class="lens-mark">${esc(it.mark)}${it.engraving ? `<span class="lens-eng">“${esc(it.engraving)}”</span>` : ""}</span></div>`;
-  }
-
-  function renderStage(it) {
-    const stage = $("stage");
+  function renderBench(it, force) {
+    const base = $("itemBase");
     if (!it) {
-      if (lastStageKey !== "hint") { stage.innerHTML = `<div class="stage-hint">Pick something from<br>your stash below ↓</div>`; lastStageKey = "hint"; }
-      stage.classList.remove("marked");
+      if (lastBenchKey !== "empty") { base.innerHTML = S.customer && S.customer.kind === "buyer" ? `<div class="stage-hint">Show them something<br>from your stash ↓</div>` : ""; lastBenchKey = "empty"; }
       return;
     }
-    const key = `${it.id}:${Object.keys(it.found).sort().join(",")}:${it.lensMini ? 1 : 0}`;
-    if (key !== lastStageKey) {
-      const isNew = !lastStageKey.startsWith(it.id + ":");
-      lastStageKey = key;
-      stage.innerHTML = Art.drawItem(it) + (it.found.loupe ? lensHTML(it) : "");
-      const lens = $("lens");
-      if (lens) lens.onclick = () => { it.lensMini = !it.lensMini; it.lensPinned = !it.lensMini; renderStage(it); };
-      if (isNew) { stage.classList.remove("drop"); void stage.offsetWidth; stage.classList.add("drop"); }
+    const key = `${it.id}:${it.found.treasure ? 1 : 0}`;
+    if (key !== lastBenchKey || force) {
+      const isNew = !lastBenchKey.startsWith(it.id + ":");
+      lastBenchKey = key;
+      base.innerHTML = Art.drawItem(it);
+      if (isNew) { const b = $("itemBox"); b.classList.remove("drop"); void b.offsetWidth; b.classList.add("drop"); }
     }
-    stage.classList.toggle("marked", !!it.found.loupe);
   }
 
   function setClock() {
@@ -641,8 +912,6 @@
     $("cust").textContent = `${Math.min(S.cust + 1, PER_DAY)}/${PER_DAY}`;
     $("cash").textContent = money(S.cash);
     $("rent").textContent = money(RENT[S.day - 1]);
-    const reg = document.getElementById("reg-amt");
-    if (reg) reg.textContent = money(S.cash);
   }
 
   function renderStash() {
@@ -668,14 +937,20 @@
     $("timePips").innerHTML = seller ? Array.from({ length: maxTime() }, (_, i) => `<i class="${i < c.time ? "" : "spent"}"></i>`).join("") : "";
     $("toolList").innerHTML = Object.entries(TOOLS).map(([id, t]) => {
       const st = toolState(id);
-      return `<button class="tool${S.tools[id] ? "" : " locked"}${st.done ? " done" : ""}" data-tool="${id}" ${st.ok && !S.busy ? "" : "disabled"}><span class="medal"><span>${t.icon}</span></span><b>${t.name}</b><small>${esc(st.why)}</small></button>`;
+      const cls = ["tool", st.locked ? "locked" : "", st.done ? "done" : "", ui.tool === id ? "active" : ""].join(" ");
+      return `<button class="${cls}" data-tool="${id}" ${st.ok ? "" : "disabled"} title="${esc(t.name)}: ${esc(t.desc)}"><span class="medal"><span>${t.icon}</span>${t.hand && !st.locked ? '<span class="free">FREE</span>' : ""}</span><b>${t.name}</b><small>${esc(st.why)}</small></button>`;
     }).join("");
-    $("toolList").querySelectorAll("[data-tool]").forEach((b) => (b.onclick = () => useTool(b.dataset.tool)));
+    $("toolList").querySelectorAll("[data-tool]").forEach((b) => (b.onclick = () => {
+      const id = b.dataset.tool;
+      if (id === "scale") weigh(); else if (id === "catalog") openCatalog(); else setTool(id);
+    }));
+    $("scale").classList.toggle("disabled", !seller || S.busy);
   }
 
   function renderNotes(list) {
     $("notes").innerHTML = list.map((n) => `<li class="${n.cls}">${n.html}</li>`).join("");
   }
+  const notesForSale = (it) => [{ cls: "", html: `You paid <b>${money(it.paid)}</b> for this.` }, ...itemNotes(it, { forSale: true })];
 
   function setQuick(defs) {
     $("quick").innerHTML = defs.map(([label, val]) => `<button class="small" data-v="${val}">${label}</button>`).join("");
@@ -703,38 +978,33 @@
         $("askLabel").textContent = "Asking";
         setAsk(money(c.ask));
         $("itemTitle").textContent = `${it.cat.icon} ${it.cat.label} · ${it.claimedEra.name}`;
-        renderStage(it);
-        $("scene").classList.toggle("uv", S.uvOn);
-        $("uvView").disabled = !it.found.uv;
-        $("uvView").textContent = S.uvOn ? "UV off" : "UV view";
+        renderBench(it);
         const notes = itemNotes(it);
         if (S.stash.length >= stashCap()) notes.unshift({ cls: "bad", html: `📦 <b>Your stash is full</b> (${stashCap()} items). Sell to a buyer, auction tonight, or buy a display cabinet.` });
         renderNotes(notes);
         $("offerLabel").textContent = "Your offer";
         $("bOffer").textContent = "Make offer";
-        $("bAccept").textContent = "Pay asking price";
+        $("bAccept").textContent = "Pay asking";
         $("bPass").textContent = "No thanks";
         setQuick([["40%", round10(c.ask * 0.4)], ["60%", round10(c.ask * 0.6)], ["80%", round10(c.ask * 0.8)]]);
       } else {
         $("sellerType").textContent = c.want ? `Buyer · wants a ${CATS[c.want].label.toLowerCase()}` : "Buyer · anything nice";
         $("askLabel").textContent = "Their offer";
         const it = S.stash.find((i) => i.id === c.selected);
-        $("scene").classList.remove("uv");
-        $("uvView").disabled = true;
         $("offerLabel").textContent = "Your price";
         $("bOffer").textContent = "Name my price";
         $("bAccept").textContent = "Take their offer";
         $("bPass").textContent = "Not today";
-        renderStage(it);
+        renderBench(it);
         if (it) {
           const q = buyerQuote(c, it);
           setAsk(q.max ? money(q.offer) : "—");
           $("itemTitle").textContent = `${it.cat.icon} ${it.cat.label} · ${it.claimedEra.name}`;
-          renderNotes([{ cls: "", html: `You paid <b>${money(it.paid)}</b> for this.` }, ...itemNotes(it, { forSale: true })]);
+          renderNotes(notesForSale(it));
           setQuick(q.max ? [["+20%", round10(q.offer * 1.2)], ["+40%", round10(q.offer * 1.4)], ["+70%", round10(q.offer * 1.7)]] : []);
         } else {
           setAsk("—");
-          $("itemTitle").textContent = "Show them something";
+          $("itemTitle").textContent = "A buyer is waiting";
           renderNotes([{ cls: "", html: "Buyers pay based on an item's <b>real</b> value and today's market. Some will spot a fake." }]);
           setQuick([]);
         }
@@ -743,6 +1013,7 @@
     renderTools();
     renderStash();
     syncButtons();
+    setHint();
   }
 
   function syncButtons() {
@@ -792,24 +1063,20 @@
       }, 20 + i * 45);
       setTimeout(() => c.remove(), 1000 + i * 45);
     }
-    setTimeout(() => {
-      const plaque = $("cash").parentElement; plaque.classList.remove("bump"); void plaque.offsetWidth; plaque.classList.add("bump");
-      const reg = $("register"); reg.classList.remove("ding"); void reg.offsetWidth; reg.classList.add("ding");
-    }, 700);
+    setTimeout(() => { const pl = $("cashPlaque"); pl.classList.remove("bump"); void pl.offsetWidth; pl.classList.add("bump"); }, 700);
   }
-  const moneyTarget = () => { const r = $("register"); return r.offsetParent ? r : $("cash").parentElement; };
 
   // ================= flow =================
   function nextCustomer() {
     if (S.cust >= PER_DAY) return endDay();
-    S.uvOn = false;
     S.busy = false;
+    if (ui.tool) setTool(null);
+    resetScale();
     const firstEver = S.day === 1 && S.cust === 0;
     S.customer = !firstEver && S.stash.length && chance(0.38) ? makeBuyer() : makeSeller();
     const c = S.customer;
-    lastStageKey = "";
-    if (c.kind === "seller") $("offer").value = round10(c.ask * 0.6);
-    else $("offer").value = "";
+    lastBenchKey = "";
+    $("offer").value = c.kind === "seller" ? round10(c.ask * 0.6) : "";
     setClock();
     render();
     personEnter();
@@ -822,6 +1089,7 @@
   }
 
   function leave(msg) {
+    if (ui.tool) setTool(null);
     S.busy = true;
     render();
     if (msg) say(msg);
@@ -837,11 +1105,10 @@
     if (S.stash.length >= stashCap()) { toast(`Your stash is full (${stashCap()} items). Sell something first, or buy a display cabinet.`); sfx.bad(); return; }
     S.cash -= price;
     c.item.paid = price;
-    c.item.lensMini = true;
     S.stash.push(c.item);
     S.stats.bought++;
     sfx.coin();
-    flyCoins(moneyTarget(), $("person"), 7);
+    flyCoins($("cashPlaque"), $("person"), 7);
     flashMood(c, "delighted", 3000);
     leave(pick(["Pleasure doing business!", "Deal. Take good care of it.", "Sold! Thank you kindly.", "Done. Cash is cash."]));
   }
@@ -903,7 +1170,7 @@
     S.cash += price;
     S.stats.sold++;
     sfx.coin();
-    flyCoins($("person"), moneyTarget(), 10);
+    flyCoins($("person"), $("cashPlaque"), 10);
     flashMood(S.customer, "delighted", 3000);
     const p = price - it.paid;
     toast(`Sold for ${money(price)} (${p >= 0 ? "+" : ""}${money(p)} profit)`);
@@ -929,23 +1196,23 @@
 
   // ================= end of day =================
   function showModal(html) { $("modalCard").innerHTML = html; $("modal").classList.remove("hidden"); $("modalCard").scrollTop = 0; }
-  function hideModal() { $("modal").classList.add("hidden"); }
+  function hideModal() { $("modal").classList.add("hidden"); $("modalCard").classList.remove("book"); }
 
   function endDay() {
+    if (ui.tool) setTool(null);
+    resetScale();
     S.busy = true;
     S.customer = null;
     S.evening = true;
-    S.uvOn = false;
-    $("scene").classList.remove("uv");
     $("person").classList.add("leaving");
     $("speech").classList.add("hide");
-    $("stage").innerHTML = ""; lastStageKey = "";
+    $("itemBase").innerHTML = ""; lastBenchKey = "";
     $("itemTitle").textContent = "Closed for the evening";
     $("sellerName").textContent = "Shop closed"; $("sellerType").textContent = "See you tomorrow"; $("patience").textContent = "";
     $("ask").textContent = "—";
-    $("uvView").disabled = true;
     setClock();
     render();
+    $("benchHint").textContent = "";
     const stolen = S.stash.filter((i) => i.stolen);
     if (stolen.length) {
       S.stash = S.stash.filter((i) => !i.stolen);
@@ -988,11 +1255,11 @@
       total += net;
       const p = net - it.paid;
       const tags = [];
-      if (it.fake) tags.push(`<span class="neg">Forgery: the mark read “${esc(it.mark)}”</span>`);
+      if (it.fake) tags.push(`<span class="neg">Forgery: the mark read “${esc(it.mark)}”, weight ${fmtWeight(it.weight)}</span>`);
       if (it.repro && !it.fake) tags.push(`Reproduction from the ${it.trueEra.name}`);
       if (it.restored && !it.fake) tags.push("Restored, so bidders discounted it");
-      if (it.treasure && it.found.xray) tags.push(`<span class="pos">Includes ${esc(it.treasure.name)}</span>`);
-      if (it.treasure && !it.found.xray) tags.push(`The winning bidder found ${esc(it.treasure.name)} inside. Too bad!`);
+      if (it.treasure && it.found.treasure) tags.push(`<span class="pos">Includes ${esc(it.treasure.name)}</span>`);
+      if (it.treasure && !it.found.treasure) tags.push(`The winning bidder found ${esc(it.treasure.name)} inside. Too bad!`);
       if (!it.fake && p > it.paid * 1.5 && p > 300) tags.push(`<span class="pos">A real find!</span>`);
       return `<div class="lot reveal"><span class="thumb">${Art.drawItem(it, { thumb: true })}</span><div><b>${esc(it.maker.name)}</b> ${esc(it.cat.label.toLowerCase())}<br><small>${it.trueEra.name} · ${grade(it.cond)}</small>${tags.length ? `<br><small>${tags.join(" · ")}</small>` : ""}</div><div style="text-align:right;white-space:nowrap">paid ${money(it.paid)}<br>net <b>${money(net)}</b><br><span class="${p >= 0 ? "pos" : "neg"}">${p >= 0 ? "+" : ""}${money(p)}</span></div></div>`;
     });
@@ -1034,11 +1301,12 @@
       <div class="desc">${desc}</div></div>`;
     let body = "";
     if (tab === "tools") {
-      body = Object.entries(TOOLS).filter(([, t]) => t.cost).map(([id, t]) => row(`${t.icon} ${t.name}`, t.desc + (id === "acid" ? ". Works on rings, coins, watches, teapots and sabres." : id === "xray" ? ". Works on non-metal items and can find hidden treasures." : "."), t.cost, S.tools[id], `tool:${id}`)).join("");
+      const extra = { uv: "Shine it over the item: repairs glow, and you learn its true condition.", acid: "Put a drop on a metal item (rings, coins, watches, teapots, sabres): plated fakes fizz red.", dating: "Take a sample to learn the item's true age and expose reproductions.", xray: "Sweep it over the item to spot modern staples in fakes and find hidden treasures." };
+      body = Object.entries(TOOLS).filter(([, t]) => t.cost).map(([id, t]) => row(`${t.icon} ${t.name}`, `${extra[id]} Each use costs a lab test.`, t.cost, S.tools[id], `tool:${id}`)).join("");
     } else if (tab === "guides") {
       body = Object.entries(GUIDES).map(([id, g]) => {
         const soon = g.cats.filter((k) => !availableCats(S.day + 1).includes(k));
-        return row(`📚 ${g.name}`, `The catalog covers ${g.cats.map((k) => CATS[k].icon + " " + CATS[k].label.toLowerCase() + "s").join(" and ")}.${soon.length ? " <i>Not seen in town yet.</i>" : ""}`, g.cost, S.guides[id], `guide:${id}`);
+        return row(`📚 ${g.name}`, `The catalog covers ${g.cats.map((k) => CATS[k].icon + " " + CATS[k].label.toLowerCase() + "s").join(" and ")}: genuine marks, weights and prices.${soon.length ? " <i>Not seen in town yet.</i>" : ""}`, g.cost, S.guides[id], `guide:${id}`);
       }).join("");
     } else {
       body = UPGRADES.map((u) => row(u.name, u.desc, u.cost, has(u.id), `up:${u.id}`, u.needs && !has(u.needs) ? "Locked" : "")).join("");
@@ -1069,7 +1337,7 @@
     S.cust = 0;
     S.evening = false;
     S.paper = makePaper();
-    $("backdrop").innerHTML = Art.drawBackdrop();
+    $("backdrop").innerHTML = Art.drawBackdrop("xMaxYMax");
     setClock();
     renderTop();
     renderStash();
@@ -1082,7 +1350,7 @@
     const isBest = won && score > best;
     if (isBest) store.set("appraiser.best", score);
     renderTop();
-    const owned = Object.keys(S.tools).length - 2 + Object.keys(S.guides).length - 2 + Object.keys(S.upgrades).length;
+    const owned = Object.keys(S.tools).length - 3 + Object.keys(S.guides).length - 2 + Object.keys(S.upgrades).length;
     showModal(summary + (won
       ? `<h2 style="margin-top:16px">🏆 Ten days in the trade</h2><p>You made it through all ${DAYS} days with <b>${money(score)}</b> in the till.</p>`
       : `<h2 style="margin-top:16px">📦 Shop closed</h2><p>You couldn't make rent on day ${S.day}. The landlord changes the locks.</p>`)
@@ -1095,13 +1363,12 @@
   function intro() {
     const best = store.get("appraiser.best", 0);
     showModal(`<h2>◈ Appraiser's Desk</h2>
-      <p>You've just opened a tiny antiques counter with ${money(800)}, a loupe and a dog-eared catalog. Survive ${DAYS} days of rising rent.</p>
+      <p>You've just opened a tiny antiques counter with ${money(800)}, a loupe, a postal scale and a dog-eared catalog. Survive ${DAYS} days of rising rent.</p>
       <ul class="howto">
-        <li><b>Inspect</b> what sellers bring. Each tool use costs one action. You start with the 🔎 loupe and 📖 catalog. The 🔦 UV lamp, 🧪 acid kit, ⏳ dating kit and 🦴 X-ray are sold at the supplier.</li>
-        <li><b>Spot forgeries</b> by comparing the mark letter by letter with the catalog (<i>l</i> for <i>I</i>, <i>0</i> for <i>O</i>, missing accents…). Better tools make it certain.</li>
-        <li><b>Guides:</b> the catalog only covers categories you own a guide for, and new kinds of items come to town as the days go on.</li>
-        <li><b>Sell</b> to buyers who walk in (they often pay more) or at the evening auction.</li>
-        <li><b>Read the paper</b> each morning for hot markets and stolen goods. If you buy stolen goods, they're confiscated and you're fined.</li>
+        <li><b>Hand tools are free.</b> 🔎 Sweep the <b>loupe</b> over the item to find and read its tiny maker's mark. ⚖️ Drag the item onto the <b>scale</b>. 📖 Check both against the <b>catalog</b>.</li>
+        <li><b>Spot forgeries.</b> Fake marks differ by a letter (<i>l</i> for <i>I</i>, <i>0</i> for <i>O</i>, a missing accent), and fakes weigh too much or too little.</li>
+        <li><b>Lab tools</b> from the supplier use up a lab test: shine the 🔦 UV lamp to find repairs, drop 🧪 acid on metal, sample with the ⏳ dating kit, or sweep the 🦴 X-ray to look inside.</li>
+        <li><b>Sell</b> to buyers who walk in (they often pay more) or at the evening auction. Read the paper for hot markets and stolen goods.</li>
       </ul>
       ${best ? `<p class="muted">Personal best: ${money(best)}</p>` : ""}
       <div class="btnrow"><button class="primary" id="mStart">Open the shop</button></div>`);
@@ -1110,23 +1377,34 @@
 
   function start() {
     newGame();
-    $("backdrop").innerHTML = Art.drawBackdrop();
+    $("backdrop").innerHTML = Art.drawBackdrop("xMaxYMax");
     $("counter").innerHTML = Art.drawCounter();
-    $("register").innerHTML = Art.drawRegister();
     $("person").innerHTML = "";
     $("person").classList.add("out");
     $("speech").textContent = "Welcome! The shop opens soon…";
-    $("stage").innerHTML = "";
-    lastPersonKey = ""; lastStageKey = "";
+    $("itemBase").innerHTML = "";
+    lastPersonKey = ""; lastBenchKey = "";
+    resetScale();
     renderTop();
     renderStash();
     renderTools();
-    renderNotes([{ cls: "", html: "Notes about each item you inspect will appear here." }]);
+    renderNotes([{ cls: "", html: "What you learn about each item goes here." }]);
     intro();
   }
 
   // ================= wiring =================
-  $("uvView").onclick = () => { S.uvOn = !S.uvOn; render(); };
+  $("scaleArt").innerHTML = Art.drawScale();
+  $("benchMain").addEventListener("pointermove", onBenchMove);
+  $("benchMain").addEventListener("pointerdown", onBenchMove);
+  $("benchMain").addEventListener("pointerleave", onBenchLeave);
+  $("itemBox").addEventListener("pointerdown", onItemDown);
+  $("itemBox").addEventListener("pointermove", onItemMove);
+  $("itemBox").addEventListener("pointerup", onItemUp);
+  $("itemBox").addEventListener("pointercancel", onItemUp);
+  $("scale").addEventListener("click", () => { if (sellerItem() && !ui.drag) weigh(); });
+  setInterval(() => { if (ui.tool === "loupe" && ui.lastP && sellerItem()) checkLoupe(sellerItem(), ui.lastP); }, 120);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && ui.tool) setTool(null); });
+
   function primary() {
     const c = S.customer;
     if (!c || S.busy) return;

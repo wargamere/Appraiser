@@ -32,18 +32,26 @@ Each item has a maker, a claimed era, a condition grade, and a set of possible h
 - **Stolen:** it matches the police report.
 - **Hidden treasure:** something tucked inside.
 
+## Tools
+
+Every tool is hands-on, and the item sits large on a velvet tray in the middle of the bench.
+
+**Hand tools** are free to use:
+
+- 🔎 **Loupe:** move a magnifying lens over the item. Maker's marks and engravings are printed too small to read with the naked eye. Hold the lens over one to read it.
+- ⚖️ **Scale:** drag the item onto the brass postal scale, or click the scale. Fakes weigh too much or too little.
+- 📖 **Catalog:** a reference book listing every maker's genuine mark, weight range and value. It needs the guide for that category.
+
+**Lab tools** come from the supplier, and each use costs one of the customer's lab tests:
+
+| Tool | Cost | How you use it | Reveals |
+|---|---|---|---|
+| 🔦 UV lamp | $450 | Sweep the beam over the item | Repairs glow green, plus the true condition grade |
+| 🧪 Acid kit | $650 | Click a metal item to put a drop on it | Plated fakes fizz red |
+| ⏳ Dating kit | $800 | Click the item to take a sample | Reproductions |
+| 🦴 X-ray | $1,200 | Sweep the beam over the item | Modern staples in fakes, and hidden treasures |
+
 ## Progression
-
-**Tools** (each use costs one inspection action):
-
-| Tool | Cost | Reveals |
-|---|---|---|
-| 🔎 Loupe | starter | Maker's mark and engravings |
-| 📖 Catalog | starter | Genuine mark and price range. Needs the guide for that category. |
-| 🔦 UV lamp | $450 | True condition and restorations |
-| 🧪 Acid test kit | $650 | Plated fakes, on metal items |
-| ⏳ Dating kit | $800 | Reproductions |
-| 🦴 X-ray scanner | $1,200 | Fakes and hidden treasures, on non-metal items |
 
 **Guides** expand the catalog's coverage. You start with *Jewelry & Coins* and *Ceramics & Silverware*. The others cost $450–$650.
 
@@ -51,9 +59,9 @@ Each item has a maker, a claimed era, a condition grade, and a set of possible h
 
 - Police hot-sheet
 - Display cabinet (stash of 8)
-- Steady hands and a workshop assistant (extra inspection actions)
+- Steady hands and a workshop assistant (extra lab tests)
 - Silver tongue (better haggling)
-- 10× loupe (flags forged marks)
+- 10× loupe (flags forged marks as you read them)
 - Auction contacts (+12% at auction)
 
 ## Seller types
@@ -69,15 +77,16 @@ All art is drawn in code as SVG. There are no image files.
 
 - **The shop.** An illustrated room with a damask wall, shelves of wares, a ship painting, a pendulum clock and a hanging lamp. The window's sky moves from morning to dusk as customers come and go, and the weather changes each day.
 - **Customers.** Generated portraits (skin tone, hair, outfit, hats, glasses, jewellery) whose faces react as they lose patience. They blink, talk, and walk in and out.
-- **Items.** Shaded metal, glaze, wood, leather and gems on a velvet pedestal, with scratches, hidden UV glow and maker's marks.
-- **Tool effects.** A magnifying lens shows the mark up close. The UV lamp darkens the room, the X-ray scans the item, acid fizzes green or red, and an hourglass spins for the dating kit. Coins fly into the brass cash register.
+- **Layout.** The customer's portrait and speech are on the left, the inspection bench with its big velvet tray and brass scale is in the middle, and your offer and notebook are on the right.
+- **Items.** Shaded metal, glaze, wood, leather and gems, with scratches, tiny printed marks, hidden repairs and inner construction.
+- **Tool effects.** A real magnifying lens follows the pointer. The UV and X-ray beams darken the bench and show a different view of the item inside the beam. Acid fizzes, the hourglass spins, the scale's needle swings, and coins fly to your cash.
 - **Screens.** The menus are parchment, notes go into a lined notebook, the stash is a shelf of thumbnails, and the auction lots are revealed one at a time with a gavel.
 
 ## Files
 
 - `index.html`: layout
 - `style.css`: styles and animations
-- `art.js`: procedural SVG art for items, customers, the shop backdrop, the counter and the cash register
+- `art.js`: procedural SVG art for items (normal, lens, UV and X-ray views), customers, the shop backdrop, the counter and the scale
 - `game.js`: game logic, flow and rendering
 
 Fonts come from Google Fonts (Playfair Display, Inter and Caveat), with system fonts as a fallback when offline.

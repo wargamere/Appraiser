@@ -123,7 +123,6 @@
           <path d="M70 206 h40 M120 212 h50 M180 207 h40 M90 218 h60" stroke="#fff" stroke-width="1.2" opacity=".5"/>
           ${trees}
           <rect x="${hx}" y="176" width="16" height="12" fill="#e8dcc4"/><path d="M${hx - 3} 177 l11 -9 l11 9z" fill="#8a3a2a"/><rect x="${hx + 6}" y="181" width="4" height="7" fill="#3a2a1a"/>
-          <path d="M210 214 q4 -6 8 0 q4 6 8 -2 q3 -4 6 0" stroke="#1a120a" stroke-width="1.4" fill="none"/>
           <rect x="64" y="74" width="172" height="152" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="4"/>
           <path d="M64 74 L236 74 L64 226 Z" fill="#fff" opacity=".07"/>`;
       }
@@ -242,7 +241,6 @@
           <rect x="72" y="140" width="156" height="84" rx="4" fill="none" stroke="#f0d79a" stroke-width="2.5" opacity=".75"/>
           <g transform="translate(150 166)">${[0, 45, 90, 135].map((a) => `<path d="M0 -16 L4 0 L0 16 L-4 0Z" fill="${a % 90 ? "#2a1a0e" : "#f0d79a"}" transform="rotate(${a})" opacity=".85"/>`).join("")}</g>
           <rect x="122" y="196" width="56" height="18" rx="3" fill="${u("gm")}" stroke="${dk(p.metal[1], 0.4)}"/>
-          <path d="M150 201 a3 3 0 1 1 0.1 0 l2 8 h-4z" fill="#2a1a0a"/>
           <rect x="60" y="130" width="180" height="104" rx="6" fill="${u("sh")}"/>
           <line x1="240" y1="182" x2="256" y2="182" stroke="${u("gm")}" stroke-width="4"/>
           <path d="M256 170 q12 0 12 12 q0 12 -12 12 q8 -12 0 -24z" fill="${u("gm")}"/>
@@ -281,7 +279,7 @@
           <ellipse cx="150" cy="134" rx="84" ry="56" fill="none" stroke="#00000018"/>
           <ellipse cx="150" cy="134" rx="36" ry="84" fill="none" stroke="#00000028"/>
           <ellipse cx="150" cy="134" rx="66" ry="84" fill="none" stroke="#00000018"/>
-          <rect x="112" y="200" width="40" height="12" rx="2" fill="${lt(p.sea[0], 0.5)}" stroke="${dk(p.sea[1], 0.3)}" stroke-width=".6" transform="rotate(-8 132 206)"/>
+          <rect x="98" y="200" width="68" height="12" rx="2" fill="${lt(p.sea[0], 0.5)}" stroke="${dk(p.sea[1], 0.3)}" stroke-width=".6" transform="rotate(-8 132 206)"/>
           <circle cx="150" cy="134" r="84" fill="${u("ball")}"/>
           <ellipse cx="118" cy="96" rx="26" ry="16" fill="${u("shine")}" opacity=".5" transform="rotate(-35 118 96)"/>
           <g transform="rotate(-20 150 134)"><circle cx="150" cy="134" r="93" fill="none" stroke="${u("gold")}" stroke-width="7" stroke-dasharray="292 300" stroke-dashoffset="-146"/>
@@ -304,28 +302,107 @@
     return "";
   }
 
-  // Returns an <svg> for an item. thumb: no marks/UV, for shelf & ledger.
+  // Where the maker's mark and any engraving sit, and how they're styled.
+  const MARK_STYLE = {
+    ring: { rot: 0 }, coin: { rot: 0 }, watch: { rot: 0 }, teapot: { rot: 0 }, vase: { rot: 0 }, painting: { rot: 0, italic: true },
+    book: { rot: 0 }, camera: { rot: 0 }, violin: { rot: 0, label: true }, musicbox: { rot: 0 }, sabre: { rot: -28 }, globe: { rot: -8 },
+  };
+  function markColor(it) {
+    const p = it.palette;
+    return {
+      ring: dk(p.metal[1], 0.55), coin: dk(p.metal[1], 0.5), watch: "#4a4234", teapot: dk(p.silver[1], 0.55), sabre: "#4d5660",
+      vase: "#24407a", painting: "#1a120a", book: "#ecc872", camera: "#1e1e1e", violin: "#3a2a1a", musicbox: "#3a2408", globe: "#3a2a1a",
+    }[it.catKey];
+  }
+  function engravingSpot(it) { const [mx, my] = it.cat.markSpot; return [mx, my + 7]; }
+  function markSvg(it) {
+    const [mx, my] = it.cat.markSpot;
+    const st = MARK_STYLE[it.catKey] || {};
+    const col = markColor(it);
+    const rot = st.rot ? ` transform="rotate(${st.rot} ${mx} ${my})"` : "";
+    let s = "";
+    const hasMark = !it.mark.startsWith("(");
+    if (st.label) s += `<rect x="${mx - it.mark.length * 0.95 - 3}" y="${my - 4.5}" width="${it.mark.length * 1.9 + 6}" height="${it.engraving ? 15 : 7}" fill="#eadcbc" opacity=".92"/>`;
+    if (hasMark) s += `<text x="${mx}" y="${my + 1.1}" font-size="2.9" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-weight="700" letter-spacing=".12" fill="${col}"${st.italic ? ' font-style="italic"' : ""}${rot}>${esc(it.mark)}</text>`;
+    if (it.engraving) {
+      const [ex, ey] = engravingSpot(it);
+      s += `<text x="${ex}" y="${ey + 1.2}" font-size="3.3" text-anchor="middle" font-family="Caveat,'Segoe Print',cursive" fill="${col}" opacity=".9"${rot}>${esc(it.engraving)}</text>`;
+    }
+    return s;
+  }
+  function internalsSvg(it) {
+    let s = (it.internals || []).map((q) => it.fake
+      ? `<g transform="translate(${q.x} ${q.y}) rotate(${q.r})" filter="url(#xglow${it.id}x)"><rect x="-11" y="-2" width="22" height="4" fill="#f4fbff"/><rect x="-11" y="-2" width="3.5" height="12" fill="#f4fbff"/><rect x="7.5" y="-2" width="3.5" height="12" fill="#f4fbff"/></g>`
+      : `<g transform="translate(${q.x} ${q.y})" opacity=".8"><circle r="6.5" fill="none" stroke="#7fd8ff" stroke-width="2" stroke-dasharray="3 2"/><circle r="2.5" fill="#7fd8ff"/></g>`).join("");
+    if (it.treasure && it.treasurePos) {
+      const { x, y } = it.treasurePos;
+      s += `<g transform="translate(${x} ${y})" filter="url(#xglow${it.id}x)"><circle r="11" fill="none" stroke="#fff6c2" stroke-width="2.5"/><path d="M0 -8 l2.4 5.6 5.6 2.4 -5.6 2.4 -2.4 5.6 -2.4 -5.6 -5.6 -2.4 5.6 -2.4z" fill="#fff6c2"/></g>`;
+    }
+    return s;
+  }
+
+  // Returns an <svg> for an item.
+  //   mode "base": as seen on the tray (tiny marks you need the loupe for)
+  //   mode "lens": the same, for the magnified copy inside the loupe
+  //   mode "uv":   under UV light, repairs glow
+  //   mode "xray": inverted, with the inner construction and hidden contents
+  //   thumb:       small version for the shelf and ledger
   function drawItem(it, opts = {}) {
-    const I = it.id + (opts.thumb ? "t" : "");
+    const mode = opts.thumb ? "thumb" : opts.mode || "base";
+    const I = it.id + ({ base: "", lens: "l", uv: "u", xray: "x", thumb: "t" }[mode]);
     const art = drawArt(it, I);
     const defs = itemDefs(it, I);
-    if (opts.thumb) {
+    if (mode === "thumb") {
       return `<svg class="item-svg" viewBox="20 20 260 260" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>${defs}</defs><g>${art}</g></svg>`;
     }
     const scratches = it.scratches.map(([x1, y1, x2, y2]) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffffff" stroke-opacity=".5" stroke-width="1.1"/>`).join("");
-    const uv = it.restorePatches.map((q) => `<circle class="uvspot" cx="${q.x}" cy="${q.y}" r="${q.r}" fill="#c6ff5e" filter="url(#glow${I})"/>`).join("");
-    const [mx, my] = it.cat.markSpot;
-    const xr = it.found.xray && it.treasure ? `<g class="treasure-glint"><circle cx="150" cy="150" r="22" fill="none" stroke="#7ef0ff" stroke-width="3" stroke-dasharray="4 3"/><path d="M150 134 l4 12 12 4 -12 4 -4 12 -4 -12 -12 -4 12 -4z" fill="#fff6c2"/></g>` : "";
+    const artGroup = mode === "uv" ? `<g filter="url(#uvf${I})">${art}</g>` : mode === "xray" ? `<g filter="url(#xrf${I})">${art}</g>` : art;
+    const marks = mode === "base" || mode === "lens" ? markSvg(it) : "";
+    const uv = mode === "uv" ? it.restorePatches.map((q) => `<circle cx="${q.x}" cy="${q.y}" r="${q.r}" fill="#c6ff5e" filter="url(#glow${I})" opacity=".95"/>`).join("") : "";
+    const inner = mode === "xray" ? internalsSvg(it) : "";
+    const glint = mode === "base" && it.found.treasure && it.treasurePos ? `<g class="treasure-glint" transform="translate(${it.treasurePos.x} ${it.treasurePos.y})"><circle r="14" fill="none" stroke="#7ef0ff" stroke-width="2.5" stroke-dasharray="4 3"/><path d="M0 -9 l3 6 6 3 -6 3 -3 6 -3 -6 -6 -3 6 -3z" fill="#fff6c2"/></g>` : "";
     return `<svg class="item-svg" viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(it.cat.label)}">
       <defs>${defs}
         <filter id="glow${I}"><feGaussianBlur stdDeviation="5"/></filter>
+        <filter id="xglow${I}"><feGaussianBlur stdDeviation="1.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
         <filter id="white${I}"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0"/></filter>
         <mask id="shape${I}"><g filter="url(#white${I})">${art}</g></mask>
-        <filter id="uvf"><feColorMatrix type="matrix" values="0.08 0.08 0.08 0 0  0.03 0.03 0.03 0 0.01  0.25 0.25 0.25 0 0.12  0 0 0 1 0"/></filter>
+        <filter id="uvf${I}"><feColorMatrix type="matrix" values="0.08 0.08 0.08 0 0  0.03 0.03 0.03 0 0.01  0.25 0.25 0.25 0 0.12  0 0 0 1 0"/></filter>
+        <filter id="xrf${I}"><feColorMatrix type="matrix" values="0.05 0.05 0.05 0 0.02  0.09 0.09 0.09 0 0.06  0.14 0.14 0.14 0 0.14  0 0 0 1 0"/></filter>
       </defs>
-      <g class="item-art">${art}<g mask="url(#shape${I})">${scratches}</g></g>
-      <g mask="url(#shape${I})">${uv}</g>${xr}
-      <circle class="markring" cx="${mx}" cy="${my}" r="20" fill="none" stroke="#ffe28a" stroke-width="3" stroke-dasharray="5 4"/>
+      <g class="item-art">${artGroup}<g mask="url(#shape${I})">${mode === "base" || mode === "lens" ? scratches : ""}</g>${marks}</g>
+      <g mask="url(#shape${I})">${uv}${inner}</g>${glint}
+    </svg>`;
+  }
+
+  // Vintage brass postal scale. The needle (#scale-needle) and readout (#scale-read) are updated by the game.
+  function drawScale() {
+    const ticks = Array.from({ length: 21 }, (_, i) => {
+      const a = ((-120 + i * 12) - 90) * Math.PI / 180, big = i % 5 === 0;
+      return `<line x1="${100 + Math.cos(a) * (big ? 38 : 42)}" y1="${138 + Math.sin(a) * (big ? 38 : 42)}" x2="${100 + Math.cos(a) * 47}" y2="${138 + Math.sin(a) * 47}" stroke="#2a1a0b" stroke-width="${big ? 2 : 1}"/>`;
+    }).join("");
+    const labels = [["1g", -120], ["10", -72], ["100", -24], ["1kg", 24], ["5kg", 72], ["", 120]].map(([t, d]) => { const a = (d - 90) * Math.PI / 180; return `<text x="${100 + Math.cos(a) * 30}" y="${138 + Math.sin(a) * 30 + 3}" text-anchor="middle" font-size="7" font-family="Georgia,serif" fill="#3a2a1a">${t}</text>`; }).join("");
+    return `<svg class="scale-svg" viewBox="0 0 200 230" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="sc-b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8e092"/><stop offset=".35" stop-color="#c9973a"/><stop offset=".6" stop-color="#8a6420"/><stop offset=".85" stop-color="#e8c26a"/><stop offset="1" stop-color="#a87a2a"/></linearGradient>
+        <linearGradient id="sc-e" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3c5a4c"/><stop offset="1" stop-color="#16261f"/></linearGradient>
+        <radialGradient id="sc-f" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#fffdf5"/><stop offset="1" stop-color="#e4d6b6"/></radialGradient>
+      </defs>
+      <ellipse cx="100" cy="222" rx="86" ry="7" fill="#000" opacity=".35"/>
+      <rect x="94" y="40" width="12" height="34" fill="url(#sc-b)"/>
+      <ellipse cx="100" cy="40" rx="84" ry="13" fill="#6a4a14"/>
+      <ellipse cx="100" cy="37" rx="84" ry="13" fill="url(#sc-b)"/>
+      <ellipse cx="100" cy="35" rx="70" ry="8" fill="#fff" opacity=".18"/>
+      <path d="M34 214 L44 80 Q100 64 156 80 L166 214 Z" fill="url(#sc-e)" stroke="url(#sc-b)" stroke-width="4"/>
+      <path d="M50 92 Q100 80 150 92" stroke="#fff" stroke-opacity=".15" stroke-width="3" fill="none"/>
+      <circle cx="100" cy="138" r="54" fill="url(#sc-b)"/>
+      <circle cx="100" cy="138" r="49" fill="url(#sc-f)"/>
+      ${ticks}${labels}
+      <path d="M58 168 a49 49 0 0 0 84 0" fill="#7a1f1f" opacity=".12"/>
+      <g id="scale-needle" class="needle" style="transform-origin:100px 138px;transform:rotate(-120deg)"><path d="M98.5 140 L100 96 L101.5 140 Z" fill="#7a1f1f"/><circle cx="100" cy="138" r="5" fill="url(#sc-b)" stroke="#5a3d10"/></g>
+      <path d="M62 112 a45 45 0 0 1 40 -22" stroke="#fff" stroke-width="5" fill="none" opacity=".45" stroke-linecap="round"/>
+      <rect x="52" y="192" width="96" height="20" rx="3" fill="#1a120a" stroke="url(#sc-b)" stroke-width="2"/>
+      <text id="scale-read" x="100" y="206.5" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#ffe28a">— g</text>
     </svg>`;
   }
 
@@ -512,12 +589,12 @@
     return out.join("");
   }
 
-  function drawBackdrop() {
+  function drawBackdrop(align = "xMidYMax") {
     const rain = Array.from({ length: 60 }, () => { const x = 1270 + Math.random() * 240, y = 120 + Math.random() * 340; return `<line x1="${x}" y1="${y}" x2="${x - 5}" y2="${y + 16}"/>`; }).join("");
     const snow = Array.from({ length: 50 }, () => `<circle cx="${1270 + Math.random() * 240}" cy="${120 + Math.random() * 340}" r="${1.5 + Math.random() * 2}"/>`).join("");
     const lit = Array.from({ length: 10 }, () => `<rect x="${1280 + Math.random() * 220}" y="${360 + Math.random() * 60}" width="7" height="9" fill="#ffd77a"/>`).join("");
     const panels = Array.from({ length: 8 }, (_, i) => `<rect x="${30 + i * 200}" y="560" width="170" height="220" rx="4" fill="url(#bd-panel)" stroke="#20120a" stroke-width="3"/><rect x="${40 + i * 200}" y="570" width="150" height="200" rx="3" fill="none" stroke="#7a4f2c" stroke-opacity=".5" stroke-width="2"/>`).join("");
-    return `<svg class="backdrop" viewBox="0 0 1600 800" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    return `<svg class="backdrop" viewBox="0 0 1600 800" preserveAspectRatio="${align} slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
         <pattern id="bd-wall" width="90" height="120" patternUnits="userSpaceOnUse">
           <rect width="90" height="120" fill="#1b3a36"/>
@@ -686,5 +763,5 @@
     </svg>`;
   }
 
-  window.Art = { palette, drawItem, makeLook, drawPerson, drawBackdrop, setTime, drawCounter, drawRegister, mix, lt, dk };
+  window.Art = { palette, drawItem, drawScale, engravingSpot, makeLook, drawPerson, drawBackdrop, setTime, drawCounter, drawRegister, mix, lt, dk };
 })();
