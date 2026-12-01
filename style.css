@@ -564,3 +564,81 @@ small { color: var(--muted); }
 .lg-cat i { width: 9px; height: 9px; border-radius: 50%; background: #d8c8a4; box-shadow: inset 0 1px 2px #0003; }
 .lg-cat i.on { background: radial-gradient(circle at 35% 30%, #fff1c4, #e3b45a 50%, #8a6420); }
 @media (max-width: 820px) { .ledger-grid { grid-template-columns: repeat(3, 1fr); } }
+
+.title-help { margin-top: 12px; }
+.shop-sign, .rostrum-stage {
+  background: radial-gradient(ellipse at 70% 22%, #416c58 0, #214a3b 42%, #102d26 92%);
+  border: 1px solid #a48a53; color: #fff3d4; position: relative; isolation: isolate;
+}
+.shop-sign::before, .rostrum-stage::before {
+  content: ""; position: absolute; inset: 5px; border: 1px solid #d5b67270; pointer-events: none;
+}
+.shop-sign { display: grid; grid-template-columns: minmax(0, 1fr) 100px; align-items: center; gap: 12px; padding: 18px 22px; }
+.shop-sign h2 { font-size: clamp(26px, 5vw, 42px); color: #ffe4a8; line-height: 1.06; }
+.shop-sign p { line-height: 1.45; }
+.sign-watch svg { display: block; width: 100%; filter: drop-shadow(1px 5px 5px #081c17); }
+.modal-card:has(.rostrum) { width: min(740px, 100%); }
+.rostrum header { border-bottom: 1px solid #bba06a; padding-bottom: 10px; margin-bottom: 14px; }
+.rostrum header small, .rostrum-bid small, .rostrum-plaque { font: 700 11px var(--ui); letter-spacing: .12em; text-transform: uppercase; }
+.rostrum header h2 { font-size: clamp(27px, 5vw, 38px); margin: 3px 0 0; line-height: 1.1; }
+.rostrum-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1fr); gap: 22px; align-items: stretch; }
+.rostrum-stage { display: grid; align-content: center; justify-items: center; padding: 18px; overflow: hidden; }
+.rostrum-art { position: relative; width: min(100%, 240px); }
+.rostrum-art svg { width: 100%; display: block; filter: drop-shadow(1px 9px 5px #091c16b0); }
+.rostrum-plaque { max-width: 100%; margin-top: 10px; padding: 5px 10px; border-block: 1px solid #bf9c56; color: #f7dfa1; text-align: center; }
+.rostrum-desk { display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 5px 0; }
+.rostrum-desk h3 { margin: 0; font: 700 22px/1.2 var(--display); color: #54371f; text-transform: none; letter-spacing: 0; }
+.rostrum-desk p { margin: 0; line-height: 1.4; }
+.rostrum-meta, .rostrum-reserve p { font-size: 13px; color: #654b33; }
+.rostrum-bid { border-block: 1px solid #c9b181; padding: 10px 0; }
+.rostrum-bid strong { display: block; font: 700 40px/1.15 var(--display); color: #29533d; font-variant-numeric: tabular-nums; }
+.rostrum-bid span { font-family: var(--display); font-style: italic; }
+.rostrum-desk button { min-height: 40px; }
+.rostrum-reserve button { width: 100%; margin-bottom: 6px; }
+.rostrum-stamp { align-self: flex-start; margin: 4px 0 9px; transform: rotate(-5deg); border: 3px double currentColor; padding: 0 10px; color: #316343; font: 800 30px var(--display); text-transform: uppercase; letter-spacing: .1em; animation: stamp-in .3s ease-out; }
+.rostrum-stamp.held { color: #86562f; }
+@keyframes stamp-in { from { transform: rotate(-10deg) scale(1.35); opacity: 0; } }
+@media (max-width: 600px) {
+  .shop-sign { grid-template-columns: minmax(0, 1fr) 58px; padding: 14px; }
+  .rostrum-grid { grid-template-columns: 1fr; gap: 10px; }
+  .rostrum-stage { grid-template-columns: 90px auto; align-items: center; justify-content: center; gap: 10px; padding: 8px; }
+  .rostrum-plaque { margin-top: 0; }
+}
+.title-help summary { cursor: pointer; color: #624426; font-weight: 700; }
+.museum-invite, .museum footer { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.museum-invite { margin-top: 20px; border-top: 1px solid #c7ad78; padding-top: 16px; }
+.museum-invite b { font: 700 20px var(--display); }
+.museum-invite p { font-size: 13px; }
+.modal-card:has(.museum) { width: min(770px, 100%); }
+.museum header small, .museum-reference small, .museum-reading small { display: block; font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.museum header h2 { font-size: clamp(26px, 4vw, 38px); margin: 4px 0; }
+.museum-reference { display: grid; grid-template-columns: 1fr 1.3fr; gap: 12px; align-items: center; background: #fff9e8; border-block: 1px solid #bc9b60; margin: 16px 0; padding: 12px 14px; }
+.museum-reference strong { font: 700 19px var(--display); }
+.museum-reference dl { margin: 0; }
+.museum-reference dt { font-size: 12px; color: #705334; }
+.museum-reference dd { margin: 1px 0 4px; font-weight: 700; }
+.museum-stamp, .museum-reading[data-reading=mark] b { font-family: ui-monospace, monospace; }
+.museum-lots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.museum-lot { min-width: 0; padding: 8px; background: #fff7e2; border: 1px solid #c7ae79; border-radius: 6px; }
+.museum-lot:has(input:checked) { outline: 2px solid #466a4f; }
+.museum-tray { display: grid; place-items: center; background: radial-gradient(ellipse at 50% 45%, #356053, #142e29); border: 2px solid #aa8952; border-radius: 3px; overflow: hidden; }
+.museum-tray svg { position: static; width: 100%; height: 110px; filter: drop-shadow(0 5px 3px #0008); }
+.museum-lot h3 { font: 700 20px var(--display); color: #5a391e; margin: 7px 0; letter-spacing: 0; text-transform: none; }
+.museum-reading { display: grid; align-content: center; min-height: 50px; font-size: 13px; overflow-wrap: anywhere; border-top: 1px dashed #d3bd93; }
+.museum-reading button { justify-self: start; font-size: 13px; padding: 6px 10px; }
+.museum-choice { display: flex; align-items: center; gap: 5px; cursor: pointer; padding-block: 9px; font-weight: 700; }
+.museum-choice input { accent-color: #315740; }
+.museum-finding { font-size: 13px; line-height: 1.4; }
+.museum-finding strong { display: block; }
+.museum footer { margin-top: 16px; }
+#museumCount { margin-left: auto; font-size: 13px; }
+.museum-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 580px) {
+  .museum-reference, .museum-lots { grid-template-columns: 1fr; }
+  .museum-lot { display: grid; grid-template-columns: 76px 1fr; gap: 0 10px; }
+  .museum-tray { grid-column: 1; grid-row: 1 / 4; }
+  .museum-tray svg { height: 76px; }
+  .museum-lot h3, .museum-reading { grid-column: 2; }
+  .museum-reading { min-height: 40px; }
+  .museum-choice, .museum-finding { grid-column: 1 / -1; }
+}
