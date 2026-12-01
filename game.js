@@ -776,13 +776,14 @@
   const serItem = (it) => { const { cat, maker, claimedEra, trueEra, lGrid, uvGrid, xGrid, ...rest } = it; return { ...rest, ci: ERAS.indexOf(claimedEra), ti: ERAS.indexOf(trueEra) }; };
   const deItem = (d) => { const cat = CATS[d.catKey]; const it = { ...d, cat, maker: cat.makers[d.makerIndex], claimedEra: ERAS[d.ci], trueEra: ERAS[d.ti], id: ++uid }; delete it.ci; delete it.ti; return it; };
   function saveGame() {
-    store.set("appraiser.save", { v: 2, endless: !!S.endless, day: S.day, cash: S.cash, tools: S.tools, guides: S.guides, upgrades: S.upgrades, rep: S.rep, stats: S.stats, commissions: S.commissions, stash: S.stash.map(serItem) });
+    store.set("appraiser.save", { v: 2, endless: !!S.endless, day: S.day, paper: S.paper, cash: S.cash, tools: S.tools, guides: S.guides, upgrades: S.upgrades, rep: S.rep, stats: S.stats, commissions: S.commissions, stash: S.stash.map(serItem) });
   }
   function loadGame() {
     const d = store.get("appraiser.save", null);
     if (!d || d.v !== 2) return false;
     try {
       newGame();
+      S.paper = d.paper || null;
       Object.assign(S, { endless: !!d.endless, day: d.day, cash: d.cash, tools: d.tools, guides: d.guides, upgrades: d.upgrades, rep: d.rep || 0, stats: d.stats, commissions: d.commissions || [] });
       S.stash = (d.stash || []).map(deItem);
       S.commissions.forEach((c) => { uid = Math.max(uid, c.id); });
@@ -1632,57 +1633,113 @@
     };
   }
 
+  function auctionReceipt(it, net) {
+    const p = net - it.paid;
+    const tags = [];
+    if (it.fake) tags.push(`<span class="neg">Forgery: the mark read “${esc(it.mark)}”, weight ${fmtWeight(it.weight)}</span>`);
+    if (it.repro && !it.fake) tags.push(`Reproduction from the ${it.trueEra.name}`);
+    if (it.restored && !it.fake) tags.push("Restored, so bidders discounted it");
+    if (it.treasure && it.found.treasure) tags.push(`<span class="pos">Includes ${esc(it.treasure.name)}</span>`);
+    if (it.treasure && !it.found.treasure) tags.push(`The winning bidder found ${esc(it.treasure.name)} inside. Too bad!`);
+    if (!it.fake && p > it.paid * 1.5 && p > 300) tags.push(`<span class="pos">A real find!</span>`);
+    return `<div class="lot"><span class="thumb">${Art.drawItem(it, { thumb: true })}</span><div><b>${esc(it.maker.name)}</b> ${esc(it.cat.label.toLowerCase())}<br><small>${it.trueEra.name} · ${grade(it.cond)}</small>${tags.length ? `<br><small>${tags.join(" · ")}</small>` : ""}</div><div style="text-align:right;white-space:nowrap">paid ${money(it.paid)}<br>net <b>${money(net)}</b><br><span class="${p >= 0 ? "pos" : "neg"}">${p >= 0 ? "+" : ""}${money(p)}</span></div></div>`;
+  }
+
+  function callAuctionLot(it, { label, cash, rent, finalNight, nextLabel }, onClose) {
+    const demand = market(it.catKey);
+    const event = evMod("auction", 1);
+    const value = trueValue(it);
+    const multiplier = (has("contacts") ? 1.12 : 1) * event * demand;
+    const hammer = round10(it.fake ? value : value * rand(0.85, 1.15) * multiplier);
+    const net = (amount) => Math.round(amount * (1 - AUCTION_FEE));
+    const standing = net(hammer);
+    const reserve = net(Math.max(hammer + 5, round10(hammer * 1.30)));
+    const documented = it.found.loupe && it.found.weight;
+    const odds = Math.round(Math.max(25, Math.min(85, 55 + (demand - 1) * 32 +
+      (event - 1) * 45 + (documented ? 15 : 0))));
+    const demandText = demand > 1 ? "In demand" : demand < 1 ? "Slow market" : "Steady market";
+    const title = it.knowsMaker || it.found.loupe ? it.maker.name : "Maker unidentified";
+    const bidder = `${pick(FIRST)} ${pick(LAST)}`;
+    const shortfall = Math.max(0, rent - cash);
+    const cashNote = shortfall ? `${money(shortfall)} still needed for rent` : "Tonight’s rent is covered";
+    const stage = `<div class="rostrum-stage"><div class="rostrum-art">${Art.drawItem({ ...it, id: "rostrum" + it.id }, { thumb: true })}</div>
+      <div class="rostrum-plaque">Claimed ${esc(it.claimedEra.name)}</div></div>`;
+    let resolved = false;
+    function frame(heading, body) {
+      showModal(`<section class="rostrum" aria-label="Auction room">
+        <header><small>${label}</small><h2 tabindex="-1">${heading}</h2></header>
+        <div class="rostrum-grid">${stage}<div class="rostrum-desk">${body}</div></div></section>`);
+      $("modalCard").querySelector("h2").focus();
+    }
+    function finish(tryReserve) {
+      if (resolved) return;
+      resolved = true;
+      const proceeds = tryReserve ? (chance(odds / 100) ? reserve : 0) : standing;
+      if (proceeds) sfx.gavel(); else sfx.tick();
+      const profit = proceeds - it.paid;
+      const detail = proceeds
+        ? `${tryReserve ? "A paddle rises in the back row." : esc(bidder) + " takes the lot."} After the house fee, you receive <strong>${money(proceeds)}</strong>.`
+        : "The last paddle goes down. Your piece returns to the shelf for another day.";
+      frame(proceeds ? "Sold under the hammer" : "Reserve unmet", `
+        <div class="rostrum-stamp ${proceeds ? "sold" : "held"}">${proceeds ? "Sold" : "Passed"}</div>
+        <h3>${esc(it.cat.label)}</h3><p>${detail}</p>
+        <p class="rostrum-meta">${proceeds ? `Paid ${money(it.paid)} · ${money(Math.abs(profit))} ${profit < 0 ? "loss" : "profit"}` : "Auction proceeds $0"}</p>
+        <button class="primary" id="mNext">${nextLabel}</button>`);
+      $("mNext").addEventListener("click", () => onClose(proceeds), { once: true });
+    }
+    frame("Evening auction", `<h3>${esc(title)} · ${esc(it.cat.label)}</h3>
+      <p class="rostrum-meta">Paid ${money(it.paid)} · ${cashNote}</p>
+      <div class="rostrum-bid"><small>Standing bid · after fees</small><strong>${money(standing)}</strong>
+        <span>${esc(bidder)} holds the paddle.</span></div>
+      <button class="primary" id="takeBid">Sell for ${money(standing)}</button>
+      ${finalNight ? '<p class="rostrum-meta">Closing night. Every lot sells tonight.</p>' : `
+      <div class="rostrum-reserve"><button id="setReserve">Set a ${money(reserve)} net reserve</button>
+        <p><b>${odds}% chance of sale.</b> ${demandText}.${documented ? " Mark and weight documented." : ""} If bidding falls short, keep the piece and collect $0.</p></div>`}`);
+    $("takeBid").onclick = () => finish(false);
+    if (!finalNight) $("setReserve").onclick = () => finish(true);
+  }
+
   function runAuction(lots) {
-    const bonus = (has("contacts") ? 1.12 : 1) * evMod("auction", 1);
-    let total = 0;
-    const rows = lots.map((it) => {
-      const tv = trueValue(it);
-      const sold = it.fake ? round10(tv) : round10(tv * rand(0.85, 1.15) * bonus * market(it.catKey));
-      const net = round10(sold * (1 - AUCTION_FEE));
-      total += net;
-      const p = net - it.paid;
-      const tags = [];
-      if (it.fake) tags.push(`<span class="neg">Forgery: the mark read “${esc(it.mark)}”, weight ${fmtWeight(it.weight)}</span>`);
-      if (it.repro && !it.fake) tags.push(`Reproduction from the ${it.trueEra.name}`);
-      if (it.restored && !it.fake) tags.push("Restored, so bidders discounted it");
-      if (it.treasure && it.found.treasure) tags.push(`<span class="pos">Includes ${esc(it.treasure.name)}</span>`);
-      if (it.treasure && !it.found.treasure) tags.push(`The winning bidder found ${esc(it.treasure.name)} inside. Too bad!`);
-      if (!it.fake && p > it.paid * 1.5 && p > 300) tags.push(`<span class="pos">A real find!</span>`);
-      return `<div class="lot reveal"><span class="thumb">${Art.drawItem(it, { thumb: true })}</span><div><b>${esc(it.maker.name)}</b> ${esc(it.cat.label.toLowerCase())}<br><small>${it.trueEra.name} · ${grade(it.cond)}</small>${tags.length ? `<br><small>${tags.join(" · ")}</small>` : ""}</div><div style="text-align:right;white-space:nowrap">paid ${money(it.paid)}<br>net <b>${money(net)}</b><br><span class="${p >= 0 ? "pos" : "neg"}">${p >= 0 ? "+" : ""}${money(p)}</span></div></div>`;
-    });
-    S.stash = S.stash.filter((i) => !lots.includes(i));
-    lots.forEach(recordFind);
     const rent = rentFor(S.day);
-    const header = `<h2><span class="gavel" id="gavel">🔨</span> Evening auction: Day ${S.day}</h2>`;
-    let i = 0;
-    const step = () => {
-      if (i < rows.length) {
-        i++;
-        showModal(header + rows.slice(0, i).map((r, k) => (k < i - 1 ? r.replace(" reveal", "") : r)).join("") + `<div class="btnrow"><button class="primary" id="mNext">${i < rows.length ? "Next lot" : "Settle up"}</button></div>`);
-        $("modalCard").scrollTop = 1e6;
-        $("gavel").classList.add("strike");
-        sfx.gavel();
-        $("mNext").onclick = step;
-        return;
-      }
-      S.cash += total;
-      if (total > 0) sfx.coin();
-      const goodLots = lots.filter((it) => !it.fake && round10(trueValue(it) * (1 - AUCTION_FEE)) - it.paid >= 200).length;
+    const finalNight = !S.endless && S.day >= DAYS;
+    const rows = [];
+    let total = 0, goodLots = 0;
+    function nextLot() {
+      const i = rows.length;
+      if (i === lots.length) return settle();
+      const it = lots[i];
+      callAuctionLot(it, { label: `Day ${S.day} · Lot ${i + 1} of ${lots.length}`, cash: S.cash + total,
+        rent, finalNight, nextLabel: i + 1 < lots.length ? "Next lot" : "Settle up" }, (proceeds) => {
+        if (proceeds) {
+          total += proceeds;
+          S.stash = S.stash.filter((item) => item !== it);
+          recordFind(it);
+          if (!it.fake && proceeds - it.paid >= 200) goodLots++;
+          rows.push(auctionReceipt(it, proceeds));
+        } else {
+          rows.push(`<div class="row"><span>${esc(it.cat.label)} · reserve unmet</span><b>Kept</b></div>`);
+        }
+        nextLot();
+      });
+    }
+    function settle() {
+      if (total) sfx.coin();
       if (goodLots) addRep(goodLots, goodLots > 1 ? `${goodLots} great lots` : "A great lot");
-      const after = S.cash - rent;
-      const summary = `${header}${rows.length ? rows.map((r) => r.replace(" reveal", "")).join("") : "<p class='muted'>Nothing went to auction tonight.</p>"}
+      S.cash += total - rent;
+      renderTop();
+      renderStash();
+      const summary = `<h2>Evening settlement · Day ${S.day}</h2>
+        ${rows.length ? rows.join("") : "<p class='muted'>Nothing went to auction tonight.</p>"}
         <div class="row"><span>Auction proceeds (after fees)</span><span class="pos">+${money(total)}</span></div>
         <div class="row"><span>Rent</span><span class="neg">-${money(rent)}</span></div>
-        <div class="row"><span><b>Cash</b></span><span><b>${money(after)}</b></span></div>
-        ${S.stash.length ? `<p class="muted">You kept ${S.stash.length} item(s) in your stash.</p>` : ""}`;
-      S.cash = after;
-      renderTop();
-      if (after < 0) return gameOver(false, summary);
-      if (!S.endless && S.day >= DAYS) return gameOver(true, summary);
+        <div class="row"><b>Cash</b><b>${money(S.cash)}</b></div>
+        ${S.stash.length ? `<p class="muted">Kept on the shelf · ${S.stash.length}</p>` : ""}`;
+      if (S.cash < 0) return gameOver(false, summary);
+      if (finalNight) return gameOver(true, summary);
       showModal(summary + `<div class="btnrow"><button class="primary" id="mShop">Visit the supplier</button></div>`);
       $("mShop").onclick = () => shop("tools");
-    };
-    step();
+    }
+    nextLot();
   }
 
   function shop(tab) {
@@ -1722,13 +1779,12 @@
     $("mDay").onclick = () => { hideModal(); startDay(S.day + 1); };
   }
 
-  function startDay(day) {
+  function startDay(day, resume = false) {
     S.day = day;
     S.cust = 0;
     S.evening = false;
-    S.paper = makePaper();
-    const cm = refreshCommissions();
-    S.paper.letters = cm;
+    if (!resume || !S.paper) S.paper = makePaper();
+    if (!resume) S.paper.letters = refreshCommissions();
     S.hints = 3;
     saveGame();
     renderLetters();
@@ -1764,8 +1820,10 @@
   function intro() {
     const best = store.get("appraiser.best", 0);
     const saved = store.get("appraiser.save", null);
-    showModal(`<h2>◈ Appraiser's Desk</h2>
-      <p>You've just opened a tiny antiques counter with ${money(800)}, a loupe, a postal scale and a dog-eared catalog. Survive ${DAYS} days of rising rent.</p>
+    const watch = { id: "titlewatch", catKey: "watch", variant: 0, seed: 0.62, palette: Art.palette((colors) => colors[0]) };
+    showModal(`<header class="shop-sign"><div><h2>Appraiser’s Desk</h2>
+      <p>A loupe, ${money(800)} and ten days to make rent. What’s the piece in front of you really worth?</p></div>
+      <div class="sign-watch" aria-hidden="true">${Art.drawItem(watch, { thumb: true })}</div></header>
       <details class="title-help"><summary>How to play the campaign</summary><ul class="howto">
         <li><b>Hand tools are free.</b> 🔎 Sweep the <b>loupe</b> over the item to find and read its tiny maker's mark. ⚖️ Drag the item onto the <b>scale</b>. 📖 Check both against the <b>catalog</b>.</li>
         <li><b>Spot forgeries.</b> Fake marks differ by a letter (<i>l</i> for <i>I</i>, <i>0</i> for <i>O</i>, a missing accent), and fakes weigh too much or too little.</li>
@@ -1775,14 +1833,21 @@
       </ul></details>
       ${best ? `<p class="muted">Personal best: ${money(best)}</p>` : ""}
       ${Object.keys(ledger()).length ? ledgerHTML() : ""}
-      <div class="btnrow">${saved ? `<button id="mNew">New game</button><button class="primary" id="mCont">Continue: day ${saved.day}, ${money(saved.cash)}</button>` : `<button class="primary" id="mStart">Open the shop</button>`}</div>
+      <div class="btnrow"><button id="mPractice">Try a practice auction</button>${saved ? `<button id="mNew">New game</button><button class="primary" id="mCont">Continue: day ${saved.day}, ${money(saved.cash)}</button>` : `<button class="primary" id="mStart">Open the shop</button>`}</div>
       <div class="museum-invite"><div><b>The museum case</b><p>Three pieces, two impostors. A new mystery every day.</p></div>
       <button id="mMuseum">Inspect today’s case</button></div>`);
     $("mMuseum").onclick = () => window.Museum.open({ cats: CATS, store, fmtWeight, showModal, back: intro, sfx, esc });
+    $("mPractice").onclick = () => {
+      const sample = makeItem("watch", "heir", { makerIndex: 1, genuine: true });
+      sample.knowsMaker = true;
+      sample.paid = 450;
+      callAuctionLot(sample, { label: "Practice · Lot 1 of 1", cash: 100, rent: 150,
+        finalNight: false, nextLabel: "Back to title" }, () => { intro(); $("mPractice").focus(); });
+    };
     const begin = () => { hideModal(); if (!store.get("appraiser.tutDone", false)) S.tut = 0; startDay(1); };
     if (saved) {
       $("mNew").onclick = () => { store.set("appraiser.save", null); begin(); };
-      $("mCont").onclick = () => { if (loadGame()) { hideModal(); renderTop(); renderStash(); renderTools(); startDay(S.day); } else begin(); };
+      $("mCont").onclick = () => { if (loadGame()) { hideModal(); renderTop(); renderStash(); renderTools(); startDay(S.day, true); } else begin(); };
     } else $("mStart").onclick = begin;
   }
 

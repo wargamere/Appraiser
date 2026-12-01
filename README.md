@@ -6,6 +6,8 @@ A small browser game about running an antiques counter. Sellers bring in curiosi
 
 Open `index.html` in a browser. There's no build step and no dependencies.
 
+Choose **Try a practice auction** to take a pocket watch to the rostrum. In the campaign, each evening lot has a guaranteed standing bid and a higher reserve. Both amounts show what reaches your till after the house fee. A missed reserve returns the item to your shelf and brings in no cash that night. Hot markets, auction fever, and recording both the mark and weight improve your odds. On the final campaign night, every consigned lot sells.
+
 Choose **Inspect today’s case** on the title screen for a short museum challenge. Three pieces claim the same maker. Compare their stamps and weights with the catalog, then file the one piece you would acquire. The curator reveals the evidence for every lot. Everyone gets the same shipment each UTC day. Your inspections and first verdict are saved in this browser, separately from the shop campaign.
 
 ## The loop
